@@ -1,0 +1,388 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  CartItem,
+  CatalogItem,
+  CategoryRecord,
+  CustomerPage,
+  FilterCategory,
+  OrderRecord,
+  SiteSettings,
+} from './types';
+import {
+  DEFAULT_SETTINGS,
+  INITIAL_CART,
+  INITIAL_CATALOG,
+  INITIAL_CATEGORIES,
+  formatWhatsAppUrl,
+} from './data/catalog';
+import { CustomerHeader } from './components/CustomerHeader';
+import { CustomerFooter } from './components/CustomerFooter';
+import { HomePage } from './components/HomePage';
+import { MenuPage } from './components/MenuPage';
+import { ProductDetailPage } from './components/ProductDetailPage';
+import { CartPage } from './components/CartPage';
+import { CheckoutPage } from './components/CheckoutPage';
+import { ConfirmationPage } from './components/ConfirmationPage';
+import { LoginPage } from './components/LoginPage';
+import { AboutPage } from './components/AboutPage';
+import { ContactPage } from './components/ContactPage';
+import { AdminPortal } from './components/AdminPortal';
+
+function isAdminPath(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.replace(/\/+$/, '').endsWith('/admin');
+}
+
+export default function App() {
+  const [inAdminMode, setInAdminMode] = useState<boolean>(isAdminPath);
+
+  const [page, setPage] = useState<CustomerPage>('home');
+  const [menuCategory, setMenuCategory] = useState<FilterCategory>('all');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [categories, setCategories] = useState<CategoryRecord[]>(INITIAL_CATEGORIES);
+  const [catalog, setCatalog] = useState<CatalogItem[]>(INITIAL_CATALOG);
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [activeProduct, setActiveProduct] = useState<CatalogItem>(
+    INITIAL_CATALOG.find((x) => x.name === 'Malai Boti') ?? INITIAL_CATALOG[0]
+  );
+
+  const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [badgeBounceKey, setBadgeBounceKey] = useState(0);
+
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [latestOrder, setLatestOrder] = useState<OrderRecord | null>(null);
+
+  const [isConfirmingOrder, setIsConfirmingOrder] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+  }, []);
+
+  const refreshStore = useCallback(async () => {
+    try {
+      const res = await fetch('/api/store');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        categories?: CategoryRecord[];
+        products?: CatalogItem[];
+        settings?: SiteSettings;
+      };
+      if (Array.isArray(data.categories) && data.categories.length > 0) {
+        setCategories(data.categories);
+      }
+      if (Array.isArray(data.products)) {
+        setCatalog(data.products);
+      }
+      if (data.settings) {
+        setSettings(data.settings);
+      }
+    } catch {
+      // Keep fallback seed data if API is unavailable (e.g. static build preview)
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshStore();
+  }, [refreshStore]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setInAdminMode(isAdminPath());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const timer = window.setTimeout(() => setToastMsg(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [toastMsg]);
+
+  const enterAdminMode = useCallback(() => {
+    setInAdminMode(true);
+    setMobileMenuOpen(false);
+    if (!isAdminPath()) {
+      window.history.pushState({}, '', '/admin');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateCustomer = useCallback(
+    (nextPage: CustomerPage, subcat?: FilterCategory) => {
+      setInAdminMode(false);
+      if (isAdminPath()) {
+        window.history.pushState({}, '', '/');
+      }
+      setMobileMenuOpen(false);
+      setPage(nextPage);
+      if (nextPage === 'menu') {
+        setMenuCategory(subcat ?? 'all');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
+
+  const openProductByName = useCallback(
+    (itemName: string) => {
+      const found = catalog.find((x) => x.name === itemName) ?? catalog[0];
+      if (!found) return;
+      setInAdminMode(false);
+      if (isAdminPath()) {
+        window.history.pushState({}, '', '/');
+      }
+      setMobileMenuOpen(false);
+      setActiveProduct(found);
+      setPage('product');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [catalog]
+  );
+
+  const handleOpenDeals = useCallback(() => {
+    const activeDeals = catalog.filter((x) => x.isDeal && x.status === 'available');
+    if (activeDeals.length === 1) {
+      openProductByName(activeDeals[0].name);
+    } else {
+      navigateCustomer('menu', 'deals');
+    }
+  }, [catalog, navigateCustomer, openProductByName]);
+
+  const handleAddToCart = (
+    item: CatalogItem,
+    sizeLabel: string,
+    extras: string[],
+    unitPrice: number,
+    qty: number
+  ) => {
+    setCart((prev) => {
+      const extrasKey = extras.slice().sort().join('|');
+      const existingIdx = prev.findIndex(
+        (c) =>
+          c.name === item.name &&
+          c.size === sizeLabel &&
+          c.extras.slice().sort().join('|') === extrasKey
+      );
+      if (existingIdx >= 0) {
+        return prev.map((c, idx) =>
+          idx === existingIdx ? { ...c, qty: c.qty + qty } : c
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: `cart-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: item.name,
+          size: sizeLabel,
+          extras,
+          price: unitPrice,
+          qty,
+          img: item.img,
+        },
+      ];
+    });
+    setBadgeBounceKey((k) => k + 1);
+  };
+
+  const handleUpdateCartQty = (id: string, delta: number) => {
+    setCart((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item
+      )
+    );
+  };
+
+  const handleRemoveCartItem = (id: string) => {
+    setCart((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleApplyPromo = (code: string): boolean => {
+    if (code.toUpperCase() === 'FLAVOR10') {
+      setPromoApplied(true);
+      return true;
+    }
+    return false;
+  };
+
+  const handlePlaceOrder = (
+    orderInput: Omit<OrderRecord, 'id' | 'status' | 'createdAt'>
+  ) => {
+    setIsConfirmingOrder(true);
+    window.setTimeout(() => {
+      const nextIdNum =
+        Math.max(1048, ...orders.map((o) => Number(o.id) || 1048)) + 1;
+      const newOrder: OrderRecord = {
+        ...orderInput,
+        id: String(nextIdNum),
+        status: 'New',
+        createdAt: 'Just now',
+      };
+      setOrders((prev) => [newOrder, ...prev]);
+      setLatestOrder(newOrder);
+      setCart([]);
+      setPromoApplied(false);
+      setIsConfirmingOrder(false);
+      setPage('confirmation');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 900);
+  };
+
+  const resolvedActiveProduct =
+    catalog.find((x) => x.id === activeProduct.id) ?? catalog[0] ?? activeProduct;
+  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const activeNavKey =
+    page === 'menu' && menuCategory === 'pizza'
+      ? 'pizza'
+      : (page === 'menu' && menuCategory === 'deals') ||
+        (page === 'product' && resolvedActiveProduct?.isDeal)
+      ? 'deals'
+      : page;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-secondary text-on-secondary">
+      {inAdminMode ? (
+        <AdminPortal
+          onRefreshStore={refreshStore}
+          onExitToStorefront={() => navigateCustomer('home')}
+          onToast={showToast}
+        />
+      ) : (
+        <>
+          <CustomerHeader
+            activeNav={activeNavKey}
+            cartCount={cartCount}
+            badgeBounceKey={badgeBounceKey}
+            mobileMenuOpen={mobileMenuOpen}
+            settings={settings}
+            onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
+            onNavigate={navigateCustomer}
+            onOpenDeal={handleOpenDeals}
+          />
+
+          <main className="flex-1">
+            {page === 'home' && (
+              <HomePage
+                catalog={catalog}
+                settings={settings}
+                onNavigate={navigateCustomer}
+                onOpenProduct={openProductByName}
+              />
+            )}
+
+            {page === 'menu' && (
+              <MenuPage
+                catalog={catalog}
+                categories={categories}
+                activeCategory={menuCategory}
+                onSelectCategory={setMenuCategory}
+                onOpenProduct={openProductByName}
+              />
+            )}
+
+            {page === 'product' && resolvedActiveProduct && (
+              <ProductDetailPage
+                product={resolvedActiveProduct}
+                onBackToMenu={() => navigateCustomer('menu', menuCategory)}
+                onAddToCart={handleAddToCart}
+              />
+            )}
+
+            {page === 'cart' && (
+              <CartPage
+                cart={cart}
+                promoApplied={promoApplied}
+                freeDelivery={settings.freeDelivery}
+                onUpdateQty={handleUpdateCartQty}
+                onRemoveItem={handleRemoveCartItem}
+                onApplyPromo={handleApplyPromo}
+                onBrowseMenu={() => navigateCustomer('menu', 'all')}
+                onCheckout={() => navigateCustomer('checkout')}
+              />
+            )}
+
+            {page === 'checkout' && (
+              <CheckoutPage
+                cart={cart}
+                promoApplied={promoApplied}
+                freeDelivery={settings.freeDelivery}
+                storeAddress={settings.address}
+                onBrowseMenu={() => navigateCustomer('menu', 'all')}
+                onPlaceOrder={handlePlaceOrder}
+              />
+            )}
+
+            {page === 'confirmation' && (
+              <ConfirmationPage
+                order={latestOrder}
+                phone1={settings.phone1}
+                onBackHome={() => navigateCustomer('home')}
+              />
+            )}
+
+            {page === 'login' && (
+              <LoginPage
+                onCustomerSignIn={(email) => {
+                  showToast(`Signed in as ${email}`);
+                  navigateCustomer('home');
+                }}
+                onEnterAdminLogin={enterAdminMode}
+              />
+            )}
+
+            {page === 'about' && (
+              <AboutPage
+                settings={settings}
+                onExploreMenu={() => navigateCustomer('menu', 'all')}
+                onContactUs={() => navigateCustomer('contact')}
+              />
+            )}
+
+            {page === 'contact' && <ContactPage settings={settings} onToast={showToast} />}
+          </main>
+
+          <CustomerFooter settings={settings} onToast={showToast} />
+
+          {/* Floating WhatsApp Button */}
+          <a
+            href={formatWhatsAppUrl(settings.whatsapp)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat with Flavorist on WhatsApp"
+            title="WhatsApp Flavorist"
+            className="btn-proto fixed bottom-5 right-4 lg:bottom-6 lg:right-6 z-40 inline-flex items-center justify-center gap-1.5 bg-success text-on-success font-label text-label-lg px-4 py-3 lg:p-0 lg:w-14 lg:h-14 rounded-full shadow-md hover:bg-primary hover:text-on-primary ring-2 ring-cream-gold/40"
+          >
+            <svg className="w-5 h-5 lg:w-7 lg:h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.48c.27-.3.6-.37.8-.37h.58c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z" />
+            </svg>
+            <span className="lg:hidden">WhatsApp</span>
+          </a>
+        </>
+      )}
+
+      {/* Loading Spinner Overlay (before Order Confirmation) */}
+      {isConfirmingOrder && (
+        <div className="fixed inset-0 z-50 bg-chocolate-dark/85 flex flex-col items-center justify-center gap-gutter-md">
+          <div className="w-14 h-14 rounded-full border-4 border-cream-gold border-t-primary animate-spin" />
+          <p className="font-headline text-headline-md text-cream-gold uppercase">
+            Confirming your order...
+          </p>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 right-6 z-50 bg-chocolate-dark text-cream-gold border border-primary px-gutter-lg py-3 rounded-full shadow-md font-label text-label-lg page-enter"
+        >
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}

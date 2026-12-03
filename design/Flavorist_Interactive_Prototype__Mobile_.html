@@ -1,0 +1,613 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flavorist Fast Food — Interactive Prototype (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="de627daf78ae92ae===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F26A1B',
+        'on-primary': '#311208',
+        'primary-deep': '#CA5100',
+        'on-primary-deep': '#060606',
+        'secondary': '#3B1A0F',
+        'on-secondary': '#FFF8EB',
+        'chocolate-dark': '#251913',
+        'on-chocolate-dark': '#FFF8EB',
+        'cream-gold': '#F6E3B0',
+        'on-cream-gold': '#3B1A0F',
+        'fire-red': '#D62828',
+        'on-fire-red': '#FFFFFF',
+        'flame-yellow': '#FFB703',
+        'on-flame-yellow': '#311208',
+        'surface': '#FFF8EB',
+        'on-surface': '#3B1A0F',
+        'surface-container': '#FFEAD2',
+        'on-surface-container': '#3B1A0F',
+        'surface-container-high': '#FFDBCC',
+        'on-surface-container-high': '#311208',
+        'outline': '#805345',
+        'outline-subtle': '#D9C2B8',
+        'success': '#1F7A3E',
+        'on-success': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '40px',
+        'section': '64px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'script': ['"Kaushan Script"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'script-lg': ['64px', { lineHeight: '72px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'script-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'script-md': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-xl': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '800' }],
+        'headline-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '200ms',
+        'drawer-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'drawer-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Nunito:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes badgeBounce {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      70% { transform: scale(0.9); }
+    }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+    .page-enter { animation: fadeSlideIn 240ms ease-out; }
+    .badge-bounce { animation: badgeBounce 350ms ease-out; }
+    .tap-btn { transition: transform 180ms ease-out; }
+    .tap-btn:active { transform: scale(0.94); }
+    .img-skeleton {
+      background-color: #F3E6D3;
+      animation: skeletonPulse 1.4s ease-in-out infinite;
+    }
+    .img-skeleton-dark {
+      background-color: #2E160D;
+    }
+    .img-lazy {
+      opacity: 0;
+      transition: opacity 220ms ease-out;
+    }
+    .img-lazy.is-loaded {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen flex flex-col">
+
+  <!-- Sticky Mobile Header -->
+  <header id="m-header" class="sticky top-0 z-40 bg-chocolate-dark border-b border-outline/30">
+    <div class="px-page-margin py-2.5 flex items-center justify-between gap-2">
+      <button type="button" onclick="mGo(&#39;home&#39;)" class="flex items-center gap-2">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0EUfO6teil5bltQrvznHg-WHw2YY7x6cD-VLrEqWx7UoC9eG-KS3kVTYx7LnCZFI7W4z_HUlnRY4jlJzUF7R_dGq9eIGvVaj9pBRDbajCGMxIiBhCzY1nk866zcm5ss4FA1L2JuSEgo3udBX4g2MGdtmGo00qr4TfH0Pul0JIYyOvnA69G44ijQXk4Y-ga0JmJoZF5p10N389EKFlVraRt-zw2XTcMEqRvHluZCu8Thud1-Q" width="40" height="40" decoding="async" alt="Flavorist Logo" class="w-10 h-10 rounded-full bg-secondary" data-stitch-original-src="01bf62bf508c01aa===../../images/opt/brand-logo.webp">
+        <span class="font-script text-script-lg-mobile text-cream-gold">Flavorist</span>
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="mGo(&#39;cart&#39;)" aria-label="Cart" class="tap-btn relative w-10 h-10 rounded-full bg-secondary text-cream-gold flex items-center justify-center">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14.75l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 15.37 5.48 17 7 17h12v-2H7.42c-.14 0-.25-.11-.25-.25z"></path></svg>
+          <span id="m-cart-badge" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm flex items-center justify-center tabular-nums">2</span>
+        </button>
+        <button type="button" onclick="toggleMNav()" aria-label="Menu" class="tap-btn w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"></path></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="m-nav" class="hidden px-page-margin pb-3 pt-1 border-t border-outline/30 flex flex-col gap-1 bg-chocolate-dark">
+      <button type="button" onclick="mGo(&#39;home&#39;); toggleMNav()" class="text-left py-1.5 font-label text-label-lg text-cream-gold">Home</button>
+      <button type="button" onclick="mGo(&#39;menu&#39;); toggleMNav()" class="text-left py-1.5 font-label text-label-lg text-on-secondary">Menu</button>
+      <button type="button" onclick="mGo(&#39;cart&#39;); toggleMNav()" class="text-left py-1.5 font-label text-label-lg text-on-secondary">Cart</button>
+      <button type="button" onclick="mGo(&#39;about&#39;); toggleMNav()" class="text-left py-1.5 font-label text-label-lg text-on-secondary">About &amp; Contact</button>
+      <button type="button" onclick="mGo(&#39;login&#39;); toggleMNav()" class="text-left py-1.5 font-label text-label-lg text-primary">Login / Admin</button>
+    </nav>
+  </header>
+
+  <main id="m-main" class="flex-1 pb-24">
+    <!-- HOME -->
+    <div id="mp-home" class="m-page page-enter">
+      <section class="px-page-margin py-section-sm flex flex-col gap-gutter-md">
+        <div class="flex flex-col items-start gap-0.5">
+          <span class="self-start px-3 py-1 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm uppercase">Free Home Delivery in Canal Gardens</span>
+          <span class="font-body text-label-sm text-surface-container-high">Delivery charges apply for other areas.</span>
+        </div>
+        <div>
+          <h1 class="font-script text-script-lg-mobile text-cream-gold">Savor the Taste</h1>
+          <p class="font-headline text-headline-md text-on-secondary uppercase">Fast, Fresh &amp; Delicious...</p>
+        </div>
+        <div class="relative rounded-xl overflow-hidden shadow-lg border-2 border-primary/40 aspect-[4/3] img-skeleton-dark">
+          <div id="m-hero-track" class="flex h-full transition-transform duration-500 ease-out">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAb7xNmmMFTe4Hqygk3J_hWhGgrgIemqtfuQYlAZdKKMOwFsM3AcPaGCE9G7EdlU_P-fzwCVk3q8aJUKtiLxjAYY5eBOZhUnwrrjUDzlSnQxdYok7wnmk9nMQ5dvSn7AbgxixTTBCoiSHq4oBxsWgfnOHn64v5bcIaS2MV3ZU2IY85UCapziFOvGL_cd8iWmjLJMRINFF-Rq2kTdkrlQjN2__WaM7kuKdEqvgksPv59hry8qE8" width="640" height="478" fetchpriority="high" decoding="async" alt="Hero" class="w-full h-full object-cover shrink-0" data-stitch-original-src="833dfe1634b7f14f===../../images/opt/hero_feast.webp">
+            <img data-src="../../images/opt/item_malai_boti_pizza.webp" width="640" height="478" decoding="async" alt="Malai Boti" class="m-hero-deferred w-full h-full object-cover shrink-0 bg-chocolate-dark">
+            <img data-src="../../images/opt/deal_zinger_combo.webp" width="640" height="478" decoding="async" alt="Zinger Deal No:1" class="m-hero-deferred w-full h-full object-cover shrink-0 bg-chocolate-dark">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" onclick="mGo(&#39;menu&#39;)" class="tap-btn bg-primary text-on-primary font-label text-label-lg py-3 rounded-full shadow">Order Now</button>
+          <button type="button" onclick="mGo(&#39;menu&#39;)" class="tap-btn bg-surface text-on-surface font-label text-label-lg py-3 rounded-full shadow">View Menu</button>
+        </div>
+      </section>
+
+      <section class="bg-primary text-on-primary px-page-margin py-section-sm flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-lg-mobile uppercase">Popular &amp; Deal</h2>
+        <div class="flex gap-gutter-sm overflow-x-auto pb-2">
+          <article onclick="mOpenProduct(&#39;Zinger Deal No:1&#39;)" class="tap-btn min-w-[230px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-md">
+            <div class="w-full h-32 img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Zinger Deal No:1" class="img-lazy w-full h-32 object-cover" data-stitch-original-src="1bd10b9da637a8ad===../../images/opt/deal_zinger_combo.webp"></div>
+            <div class="p-3"><h3 class="font-headline text-headline-md text-secondary uppercase">Zinger Deal No:1</h3><span class="font-title text-title-md text-outline tabular-nums">Rs. 550</span></div>
+          </article>
+          <article onclick="mOpenProduct(&#39;Malai Boti&#39;)" class="tap-btn min-w-[230px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-md">
+            <div class="w-full h-32 img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Malai Boti" class="img-lazy w-full h-32 object-cover" data-stitch-original-src="09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp"></div>
+            <div class="p-3"><h3 class="font-headline text-headline-md text-secondary uppercase">Malai Boti</h3><span class="font-title text-title-md text-outline tabular-nums">From Rs. 600</span></div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- MENU -->
+    <div id="mp-menu" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <h1 class="font-headline text-headline-xl-mobile text-cream-gold uppercase">Full Menu</h1>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="mFilterMenu(&#39;all&#39;)" data-mmcat="all" class="mmcat-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-primary text-on-primary">All</button>
+        <button type="button" onclick="mFilterMenu(&#39;pizza&#39;)" data-mmcat="pizza" class="mmcat-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Pizza</button>
+        <button type="button" onclick="mFilterMenu(&#39;burgers&#39;)" data-mmcat="burgers" class="mmcat-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Burgers</button>
+        <button type="button" onclick="mFilterMenu(&#39;shawarma&#39;)" data-mmcat="shawarma" class="mmcat-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Shawarma</button>
+        <button type="button" onclick="mFilterMenu(&#39;fried&#39;)" data-mmcat="fried" class="mmcat-btn px-3 py-1.5 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Fried Items</button>
+      </div>
+      <div id="m-menu-list" class="flex flex-col gap-gutter-sm"></div>
+    </div>
+
+    <!-- PRODUCT DETAILS -->
+    <div id="mp-product" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <button type="button" onclick="mGo(&#39;menu&#39;)" class="self-start font-label text-label-sm text-cream-gold">← Back to Menu</button>
+      <div class="bg-surface text-on-surface rounded-xl p-gutter-md shadow-lg flex flex-col gap-gutter-sm">
+        <div class="w-full h-48 rounded-lg overflow-hidden img-skeleton"><img id="mpd-img" src="https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Product" class="img-lazy w-full h-48 object-cover rounded-lg" data-stitch-original-src="09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp"></div>
+        <div class="flex justify-between items-center gap-2">
+          <h1 id="mpd-title" class="font-headline text-headline-lg-mobile text-secondary uppercase">Malai Boti</h1>
+          <span id="mpd-price" class="font-title text-title-lg text-secondary tabular-nums shrink-0">Rs. 600</span>
+        </div>
+        <div id="m-included-wrap" class="hidden rounded-lg bg-surface-container p-3">
+          <p class="font-label text-label-sm text-secondary uppercase mb-1">What&#39;s Included</p>
+          <ul id="m-included-list" class="font-body text-body-md text-outline list-disc pl-4 space-y-0.5"></ul>
+        </div>
+        <div id="m-size-wrap" class="flex flex-wrap gap-1 p-1 rounded-full bg-surface-container">
+          <button type="button" id="m-size-S" onclick="mSetSize(&#39;S&#39;)" class="msize-btn flex-1 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">Small</button>
+          <button type="button" id="m-size-M" onclick="mSetSize(&#39;M&#39;)" class="msize-btn flex-1 py-1.5 rounded-full text-secondary font-label text-label-sm">Medium</button>
+          <button type="button" id="m-size-L" onclick="mSetSize(&#39;L&#39;)" class="msize-btn flex-1 py-1.5 rounded-full text-secondary font-label text-label-sm">Large</button>
+        </div>
+        <div id="m-addon-wrap" class="border-t border-outline-subtle pt-2">
+          <label class="flex items-center gap-2 font-body text-body-md text-secondary cursor-pointer">
+            <input id="m-addon-dip" type="checkbox" onchange="mUpdatePdBtn()" class="rounded text-primary">
+            <span>Garlic Mayo / Thousand Dip (+Rs. 50)</span>
+          </label>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-secondary uppercase">Quantity</span>
+          <div class="inline-flex items-center gap-3 rounded-full bg-surface-container px-3 py-1">
+            <button type="button" onclick="mSetQty(-1)" class="w-7 h-7 rounded-full bg-surface text-secondary font-title">−</button>
+            <span id="mpd-qty" class="font-title text-title-md text-secondary tabular-nums">1</span>
+            <button type="button" onclick="mSetQty(1)" class="w-7 h-7 rounded-full bg-primary text-on-primary font-title">+</button>
+          </div>
+        </div>
+        <button type="button" onclick="mAddCart()" class="tap-btn w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full shadow">Add to Cart · <span id="mpd-btn-price">Rs. 600</span></button>
+      </div>
+    </div>
+
+    <!-- CART -->
+    <div id="mp-cart" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-xl-mobile text-cream-gold uppercase">Your Cart</h1>
+      <div class="bg-surface text-on-surface rounded-xl p-gutter-md shadow-lg flex flex-col gap-gutter-sm">
+        <div id="m-cart-list" class="flex flex-col gap-2"></div>
+        <div class="flex flex-col border-t border-outline-subtle pt-2 gap-1">
+          <div class="flex justify-between font-body text-body-md"><span class="text-secondary">Free Home Delivery in Canal Gardens</span><span class="text-success font-label">FREE</span></div>
+          <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+          <div class="flex justify-between font-title text-title-md pt-1"><span>Total</span><span id="m-cart-total" class="tabular-nums">Rs. 900</span></div>
+        </div>
+        <button type="button" onclick="mGo(&#39;checkout&#39;)" class="tap-btn w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full">Proceed to Checkout →</button>
+      </div>
+    </div>
+
+    <!-- CHECKOUT -->
+    <div id="mp-checkout" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-xl-mobile text-cream-gold uppercase">Checkout</h1>
+      <div class="bg-surface text-on-surface rounded-xl p-gutter-md shadow-lg flex flex-col gap-gutter-sm">
+        <input type="text" value="Usman Raza" class="rounded-lg border-outline-subtle px-3 py-2">
+        <input type="tel" value="0301 4455667" class="rounded-lg border-outline-subtle px-3 py-2">
+        <input type="text" value="House 42, AA Block, Canal Gardens, Lahore" class="rounded-lg border-outline-subtle px-3 py-2">
+        <select id="m-chk-area" onchange="mRenderCart()" aria-label="Area" class="rounded-lg border-outline-subtle px-3 py-2">
+          <option value="Canal Gardens" selected>Canal Gardens</option>
+          <option value="Other Area">Other Area (Lahore)</option>
+        </select>
+        <div class="rounded-lg bg-surface-container p-2.5 flex flex-col gap-0.5">
+          <div class="flex justify-between font-body text-body-md"><span class="text-outline">Delivery Fee</span><strong id="m-chk-fee" class="text-success font-label">FREE</strong></div>
+          <p class="font-body text-label-sm text-secondary">Free Home Delivery in Canal Gardens</p>
+          <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+        </div>
+        <button id="m-chk-btn" type="button" onclick="mGo(&#39;confirm&#39;)" class="tap-btn w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full">Place Order · Rs. 900</button>
+      </div>
+    </div>
+
+    <!-- CONFIRMATION -->
+    <div id="mp-confirm" class="m-page hidden page-enter px-page-margin py-gutter-md">
+      <div class="bg-surface text-on-surface rounded-xl p-gutter-lg shadow-lg text-center flex flex-col items-center gap-gutter-sm">
+        <svg class="w-12 h-12 fill-current text-success" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"></path></svg>
+        <h1 class="font-headline text-headline-lg-mobile text-secondary uppercase">Order #FLV-1048 Confirmed</h1>
+        <p class="font-body text-body-md text-outline">Preparing your order now · 25–30 mins</p>
+        <button type="button" onclick="mGo(&#39;home&#39;)" class="tap-btn bg-secondary text-on-secondary font-label text-label-lg py-2.5 px-6 rounded-full">Back to Home</button>
+      </div>
+    </div>
+
+    <!-- ABOUT & CONTACT -->
+    <div id="mp-about" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+      <h1 class="font-headline text-headline-xl-mobile text-cream-gold uppercase">Visit Our Shop &amp; Contact</h1>
+      <div class="bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg flex flex-col gap-gutter-sm p-gutter-md">
+        <div class="w-full h-44 rounded-lg overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDK580-IDDc-ZER3pY1t_wPRp8kxe1pNs_5yxBP68aEO-k8_dLtQ6fKsWZT8UQWrpaMy9Pdfj3i1CB-priYS8YoHpEsoa2MoSaUNB4eBU1z9C3ioUfLcnD0Ml5Z44t_lWWjcatkjNYWI-RLU-7ucPo_iP9Wh6PqDe80qMlsC7atkZ_7vSIR1-XqnGYmQxgF0K3TIWxt3R1yyR-RECxk8OyzKds8QBlY1cRn9pzYweqqAQA3wPY" width="314" height="420" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Shop Front" class="img-lazy w-full h-44 object-cover rounded-lg" data-stitch-original-src="082a9309cf2222f4===../../images/opt/shop_front.webp"></div>
+        <h2 class="font-headline text-headline-md text-secondary uppercase">Shop 09, AA Block Mkt, Canal Gardens, Lahore</h2>
+        <p class="font-body text-body-md text-outline">Fast, Fresh &amp; Delicious... · Order Now: 0302 0207999 · 0300 2027026</p>
+        <div class="rounded-lg bg-surface-container p-2.5">
+          <p class="font-label text-label-sm text-secondary">Free Home Delivery in Canal Gardens</p>
+          <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+        </div>
+        <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" class="font-body text-body-md text-secondary underline">flavorist.pk@gmail.com</a>
+        <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" class="tap-btn inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg py-2.5 rounded-full shadow">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"></path></svg>
+          <span>Get Directions</span>
+        </a>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2z"></path></svg>
+          </a>
+          <a href="https://www.youtube.com/@Flavorist_Foods" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"></path></svg>
+          </a>
+          <a href="[PASTE FACEBOOK LINK HERE]" data-url="[PASTE FACEBOOK LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Facebook — [PASTE FACEBOOK LINK HERE]" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z"></path></svg>
+          </a>
+          <a href="[PASTE INSTAGRAM LINK HERE]" data-url="[PASTE INSTAGRAM LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Instagram — [PASTE INSTAGRAM LINK HERE]" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.4 5.6 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.6 18.4 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg>
+          </a>
+          <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg></a>
+          <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" class="w-9 h-9 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"></path></svg></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGIN & ADMIN -->
+    <div id="mp-login" class="m-page hidden page-enter px-page-margin py-gutter-md">
+      <div class="bg-surface text-on-surface rounded-xl p-gutter-lg shadow-lg flex flex-col gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg-mobile text-secondary uppercase text-center">Login</h1>
+        <input type="email" value="usman@lahore.pk" class="rounded-lg border-outline-subtle px-3 py-2">
+        <button type="button" onclick="mGo(&#39;home&#39;)" class="tap-btn bg-primary text-on-primary font-label text-label-lg py-2.5 rounded-full">Sign In</button>
+        <button type="button" onclick="mGo(&#39;admin&#39;)" class="font-label text-label-sm text-outline underline text-center pt-1">Login as Admin →</button>
+      </div>
+    </div>
+
+    <!-- ADMIN MOBILE -->
+    <div id="mp-admin" class="m-page hidden page-enter px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex justify-between items-center">
+        <h1 class="font-headline text-headline-lg-mobile text-cream-gold uppercase">Admin Panel</h1>
+        <button type="button" onclick="mGo(&#39;login&#39;)" class="px-3 py-1 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm">Logout</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-surface text-on-surface rounded-xl p-3"><span class="font-label text-label-sm text-outline">Orders</span><p class="font-headline text-headline-lg-mobile text-secondary">148</p></div>
+        <div class="bg-surface text-on-surface rounded-xl p-3"><span class="font-label text-label-sm text-outline">Sales</span><p class="font-headline text-headline-lg-mobile text-secondary">Rs. 18,450</p></div>
+      </div>
+      <div class="bg-surface text-on-surface rounded-xl p-3 flex justify-between items-center">
+        <span>#FLV-1048 · Usman Raza</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">New</span>
+      </div>
+      <div class="bg-surface text-on-surface rounded-xl p-3 flex justify-between items-center">
+        <div><p class="font-title text-title-md text-secondary">Zinger Deal No:1</p><p class="font-body text-label-sm text-outline">Zinger Burger + Fries + Next Coke · Rs. 550</p></div>
+        <span class="px-2.5 py-0.5 rounded-full bg-success text-on-success font-label text-label-sm">Deal</span>
+      </div>
+      <div id="m-admin-menu" class="bg-surface text-on-surface rounded-xl p-3 flex flex-col gap-1.5 divide-y divide-outline-subtle"></div>
+    </div>
+  </main>
+
+  <!-- Mobile Footer -->
+  <footer class="bg-chocolate-dark text-on-chocolate-dark px-page-margin py-gutter-md pb-24 border-t border-outline/30 flex flex-col gap-gutter-xs">
+    <p class="font-body text-body-md text-surface-container-high">Shop 09, AA Block Mkt, Canal Gardens, Lahore</p>
+    <p class="font-body text-body-md text-cream-gold">Free Home Delivery in Canal Gardens</p>
+    <p class="font-body text-label-sm text-surface-container-high/80">Delivery charges apply for other areas.</p>
+    <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" class="font-body text-body-md text-cream-gold">flavorist.pk@gmail.com</a>
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+      <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2z"></path></svg></a>
+      <a href="https://www.youtube.com/@Flavorist_Foods" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"></path></svg></a>
+      <a href="[PASTE FACEBOOK LINK HERE]" data-url="[PASTE FACEBOOK LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Facebook — [PASTE FACEBOOK LINK HERE]" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z"></path></svg></a>
+      <a href="[PASTE INSTAGRAM LINK HERE]" data-url="[PASTE INSTAGRAM LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Instagram — [PASTE INSTAGRAM LINK HERE]" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.4 5.6 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.6 18.4 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg></a>
+      <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg></a>
+      <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" aria-label="Google Maps" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"></path></svg></a>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="Order on WhatsApp" class="tap-btn fixed bottom-5 right-4 z-50 inline-flex items-center gap-1.5 bg-success text-on-success font-label text-label-lg px-4 py-3 rounded-full shadow-lg">
+    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2z"></path></svg>
+    <span>WhatsApp</span>
+  </a>
+
+  <script data-stitch-original-script="05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||6f9467d4530b7529===../../images/opt/item_zinger_cheese_burger.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||6f9467d4530b7529===../../images/opt/item_zinger_cheese_burger.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||1bd10b9da637a8ad===../../images/opt/deal_zinger_combo.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp">
+    var mCatalog = [
+      { name: 'Chicken Tikka', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 } },
+      { name: 'Chicken Fajita', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 } },
+      { name: 'Chicken Supreme', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 } },
+      { name: 'Veggie Lover', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 } },
+      { name: 'Cheese Lover', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { S: 500, M: 1000, L: 1400 } },
+      { name: 'Malai Boti', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { S: 600, M: 1100, L: 1500 } },
+      { name: 'Seekh Killer Kabab', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1100, L: 1500 } },
+      { name: 'Crown Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 } },
+      { name: 'Cheese Stuffed Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 } },
+      { name: 'Kabab Stuffed Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 } },
+      { name: 'Flavorist Special', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { M: 1200, L: 1600 } },
+      { name: 'Zinger Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 370 } },
+      { name: 'Zinger Cheese Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8', prices: { base: 450 } },
+      { name: 'Patty Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 300 } },
+      { name: 'Beef Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8', prices: { base: 500 } },
+      { name: 'Shami Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 250 } },
+      { name: 'Zinger Deal No:1', cat: 'burgers', isDeal: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw', prices: { base: 550 }, included: ['Zinger Burger', 'Fries', 'Next Coke'] },
+      { name: 'Chicken Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 270 } },
+      { name: 'Chicken Cheese Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 350 } },
+      { name: 'Chicken Paratha Roll', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 350 } },
+      { name: 'Zinger Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 350 } },
+      { name: 'Shawarma Platter', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 550 } },
+      { name: 'Chicken Wrap', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 400 } },
+      { name: 'Chicken Cheese Wrap', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 470 } },
+      { name: 'Chicken Tikka Sandwich', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 450 } },
+      { name: 'Plain/Masala Fries', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { base: 150 } },
+      { name: 'Loaded Fries', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { S: 400, L: 550 } },
+      { name: 'Nuggets 5pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 300 } },
+      { name: 'Fried Wings 5pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 400 } },
+      { name: 'Fried Chicken 2pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 450 } },
+      { name: 'Garlic Mayo / Thousand Dip', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { base: 50 } }
+    ];
+    var mCart = [
+      { name: 'Zinger Deal No:1', size: '', dip: false, price: 550, qty: 1 },
+      { name: 'Chicken Cheese Shawarma', size: '', dip: false, price: 350, qty: 1 }
+    ];
+    var mActive = mCatalog[5];
+    var mSizeKey = 'S';
+    var mQty = 1;
+    var mHeroIdx = 0;
+
+    function hydrateMLazyImages() {
+      var imgs = document.querySelectorAll('.img-lazy');
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].complete && imgs[i].naturalWidth > 0) imgs[i].classList.add('is-loaded');
+      }
+    }
+    function loadDeferredMHeroSlides() {
+      var deferred = document.querySelectorAll('.m-hero-deferred[data-src]');
+      for (var i = 0; i < deferred.length; i++) {
+        deferred[i].src = deferred[i].getAttribute('data-src');
+        deferred[i].removeAttribute('data-src');
+      }
+    }
+    function toggleMNav() { document.getElementById('m-nav').classList.toggle('hidden'); }
+    function mGo(p) {
+      var pages = document.querySelectorAll('.m-page');
+      for (var i = 0; i < pages.length; i++) pages[i].classList.add('hidden');
+      document.getElementById('mp-' + p).classList.remove('hidden');
+      if (p === 'menu') mFilterMenu('all');
+      if (p === 'cart' || p === 'checkout') mRenderCart();
+      if (p === 'admin') mRenderAdminMenu();
+      hydrateMLazyImages();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function mFilterMenu(cat) {
+      var btns = document.querySelectorAll('.mmcat-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var active = btns[i].getAttribute('data-mmcat') === cat;
+        btns[i].classList.toggle('bg-primary', active);
+        btns[i].classList.toggle('text-on-primary', active);
+        btns[i].classList.toggle('bg-chocolate-dark', !active);
+        btns[i].classList.toggle('text-on-secondary', !active);
+      }
+      var items = cat === 'all' ? mCatalog : mCatalog.filter(function (x) { return x.cat === cat; });
+      var list = document.getElementById('m-menu-list');
+      if (!list) return;
+      list.innerHTML = items.map(function (it) {
+        var pLabel = it.prices.base !== undefined ? 'Rs. ' + it.prices.base : 'From Rs. ' + (it.prices.S || it.prices.M);
+        var bLabel = it.isDeal ? 'Deal' : it.prices.base === undefined ? 'Size' : 'Select';
+        return '<article onclick="mOpenProduct(\'' + it.name + '\')" class="tap-btn bg-surface text-on-surface rounded-xl overflow-hidden shadow grid grid-cols-12 items-center">' +
+          '<div class="col-span-4 h-24 img-skeleton"><img src="' + it.img + '" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(\'is-loaded\')" alt="' + it.name + '" class="img-lazy h-24 w-full object-cover" /></div>' +
+          '<div class="col-span-8 p-3 flex justify-between items-center gap-2"><div><h2 class="font-headline text-headline-md text-secondary uppercase">' + it.name + '</h2><span class="text-outline tabular-nums">' + pLabel + '</span></div>' +
+          '<span class="bg-primary text-on-primary px-3 py-1 rounded-full font-label text-label-sm shrink-0">' + bLabel + '</span></div></article>';
+      }).join('');
+      hydrateMLazyImages();
+    }
+    function mUpdatePdBtn() {
+      var base = mActive.prices.base !== undefined ? mActive.prices.base : mActive.prices[mSizeKey];
+      var dipEl = document.getElementById('m-addon-dip');
+      var dipCost = (!mActive.isDeal && mActive.name !== 'Garlic Mayo / Thousand Dip' && dipEl && dipEl.checked) ? 50 : 0;
+      var unit = base + dipCost;
+      document.getElementById('mpd-price').textContent = 'Rs. ' + unit;
+      document.getElementById('mpd-qty').textContent = String(mQty);
+      document.getElementById('mpd-btn-price').textContent = 'Rs. ' + (unit * mQty).toLocaleString();
+    }
+    function mOpenProduct(name) {
+      mActive = mCatalog.find(function (x) { return x.name === name; }) || mCatalog[0];
+      mQty = 1;
+      document.getElementById('mpd-title').textContent = mActive.name;
+      var pImg = document.getElementById('mpd-img');
+      pImg.classList.remove('is-loaded');
+      pImg.src = mActive.img;
+      var dipEl = document.getElementById('m-addon-dip');
+      if (dipEl) dipEl.checked = false;
+      document.getElementById('m-addon-wrap').classList.toggle('hidden', !!mActive.isDeal || mActive.name === 'Garlic Mayo / Thousand Dip');
+
+      var hasSizes = mActive.prices.base === undefined;
+      var sizeWrap = document.getElementById('m-size-wrap');
+      sizeWrap.classList.toggle('hidden', !hasSizes);
+      if (hasSizes) {
+        ['S', 'M', 'L'].forEach(function (k) {
+          document.getElementById('m-size-' + k).classList.toggle('hidden', mActive.prices[k] === undefined);
+        });
+        mSizeKey = mActive.prices.S !== undefined ? 'S' : 'M';
+        mSetSize(mSizeKey);
+      } else {
+        mSizeKey = 'base';
+        mUpdatePdBtn();
+      }
+      var incWrap = document.getElementById('m-included-wrap');
+      var incList = document.getElementById('m-included-list');
+      if (mActive.isDeal && mActive.included) {
+        incList.innerHTML = mActive.included.map(function (item) { return '<li>' + item + '</li>'; }).join('');
+        incWrap.classList.remove('hidden');
+      } else {
+        incList.innerHTML = '';
+        incWrap.classList.add('hidden');
+      }
+      mGo('product');
+    }
+    function mSetSize(key) {
+      mSizeKey = key;
+      ['S', 'M', 'L'].forEach(function (k) {
+        var btn = document.getElementById('m-size-' + k);
+        btn.classList.toggle('bg-primary', k === key);
+        btn.classList.toggle('text-on-primary', k === key);
+        btn.classList.toggle('text-secondary', k !== key);
+      });
+      mUpdatePdBtn();
+    }
+    function mSetQty(d) {
+      mQty = Math.max(1, mQty + d);
+      mUpdatePdBtn();
+    }
+    function mRenderCart() {
+      var list = document.getElementById('m-cart-list');
+      var total = 0;
+      var count = 0;
+      var html = '';
+      for (var i = 0; i < mCart.length; i++) {
+        var it = mCart[i];
+        var line = it.price * it.qty;
+        total += line;
+        count += it.qty;
+        var label = it.size ? (it.name + ' (' + it.size + ')') : it.name;
+        if (it.dip) label += ' + Dip';
+        html += '<div class="flex justify-between items-center gap-2"><span>' + it.qty + '× ' + label + '</span><span class="tabular-nums">Rs. ' + line.toLocaleString() + '</span></div>';
+      }
+      if (list) list.innerHTML = html || '<p class="text-outline">Your cart is empty.</p>';
+      var totEl = document.getElementById('m-cart-total');
+      if (totEl) totEl.textContent = 'Rs. ' + total.toLocaleString();
+      var chkBtn = document.getElementById('m-chk-btn');
+      if (chkBtn) chkBtn.textContent = 'Place Order · Rs. ' + total.toLocaleString();
+      var areaEl = document.getElementById('m-chk-area');
+      var feeEl = document.getElementById('m-chk-fee');
+      if (areaEl && feeEl) {
+        var isCG = areaEl.value === 'Canal Gardens';
+        feeEl.textContent = isCG ? 'FREE' : 'Charges apply (confirmed at order)';
+        feeEl.className = isCG ? 'text-success font-label' : 'text-secondary font-label';
+      }
+      var b = document.getElementById('m-cart-badge');
+      if (b) b.textContent = String(count);
+    }
+    function mAddCart() {
+      var hasSizes = mActive.prices.base === undefined;
+      var sizeText = hasSizes ? (mSizeKey === 'S' ? 'Small' : mSizeKey === 'M' ? 'Medium' : 'Large') : '';
+      var base = hasSizes ? mActive.prices[mSizeKey] : mActive.prices.base;
+      var dipEl = document.getElementById('m-addon-dip');
+      var dip = (!mActive.isDeal && mActive.name !== 'Garlic Mayo / Thousand Dip' && dipEl && dipEl.checked);
+      var unit = base + (dip ? 50 : 0);
+      var found = false;
+      for (var i = 0; i < mCart.length; i++) {
+        if (mCart[i].name === mActive.name && mCart[i].size === sizeText && mCart[i].dip === dip) {
+          mCart[i].qty += mQty;
+          found = true;
+          break;
+        }
+      }
+      if (!found) mCart.push({ name: mActive.name, size: sizeText, dip: dip, price: unit, qty: mQty });
+      mRenderCart();
+      var b = document.getElementById('m-cart-badge');
+      b.classList.remove('badge-bounce');
+      void b.offsetWidth;
+      b.classList.add('badge-bounce');
+    }
+    function mRenderAdminMenu() {
+      var box = document.getElementById('m-admin-menu');
+      if (!box) return;
+      box.innerHTML = mCatalog.map(function (it) {
+        var pText = it.prices.base !== undefined
+          ? 'Rs. ' + it.prices.base
+          : ['S', 'M', 'L'].filter(function (k) { return it.prices[k] !== undefined; }).map(function (k) { return k + ' ' + it.prices[k]; }).join(' / ');
+        return '<div class="pt-1.5 flex justify-between items-center text-body-md"><span class="text-secondary font-label">' + it.name + '</span><span class="text-outline tabular-nums">' + pText + '</span></div>';
+      }).join('');
+    }
+    setInterval(function () {
+      loadDeferredMHeroSlides();
+      mHeroIdx = (mHeroIdx + 1) % 3;
+      var tr = document.getElementById('m-hero-track');
+      if (tr) tr.style.transform = 'translateX(-' + (mHeroIdx * 100) + '%)';
+    }, 4000);
+    window.addEventListener('load', function () {
+      loadDeferredMHeroSlides();
+      hydrateMLazyImages();
+    });
+    mFilterMenu('all');
+    mRenderCart();
+    mRenderAdminMenu();
+    hydrateMLazyImages();
+  </script>
+
+
+</body></html>

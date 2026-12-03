@@ -1,0 +1,6 @@
+{
+  "name": "Flavorist Fast Food",
+  "description": "Fast, Fresh & Delicious pizzas, burgers, shawarma, and fried items from Shop 09, AA Block Mkt, Canal Gardens, Lahore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

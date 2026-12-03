@@ -1,0 +1,1291 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flavorist Fast Food — Interactive Prototype (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="de627daf78ae92ae===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F26A1B',
+        'on-primary': '#311208',
+        'primary-deep': '#CA5100',
+        'on-primary-deep': '#060606',
+        'secondary': '#3B1A0F',
+        'on-secondary': '#FFF8EB',
+        'chocolate-dark': '#251913',
+        'on-chocolate-dark': '#FFF8EB',
+        'cream-gold': '#F6E3B0',
+        'on-cream-gold': '#3B1A0F',
+        'fire-red': '#D62828',
+        'on-fire-red': '#FFFFFF',
+        'flame-yellow': '#FFB703',
+        'on-flame-yellow': '#311208',
+        'surface': '#FFF8EB',
+        'on-surface': '#3B1A0F',
+        'surface-container': '#FFEAD2',
+        'on-surface-container': '#3B1A0F',
+        'surface-container-high': '#FFDBCC',
+        'on-surface-container-high': '#311208',
+        'outline': '#805345',
+        'outline-subtle': '#D9C2B8',
+        'success': '#1F7A3E',
+        'on-success': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '40px',
+        'section': '64px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'script': ['"Kaushan Script"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Nunito"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'script-lg': ['64px', { lineHeight: '72px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'script-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'script-md': ['32px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-xl': ['48px', { lineHeight: '52px', letterSpacing: '0.5px', fontWeight: '800' }],
+        'headline-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '40px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '200ms',
+        'drawer-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'drawer-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&amp;family=Nunito:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes badgeBounce {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      70% { transform: scale(0.9); }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+    .page-enter { animation: fadeSlideIn 250ms ease-out; }
+    .badge-bounce { animation: badgeBounce 350ms ease-out; }
+    .modal-pop { animation: modalPop 220ms ease-out; }
+    .img-skeleton {
+      background-color: #F3E6D3;
+      animation: skeletonPulse 1.4s ease-in-out infinite;
+    }
+    .img-skeleton-dark {
+      background-color: #2E160D;
+    }
+    .img-lazy {
+      opacity: 0;
+      transition: opacity 220ms ease-out;
+    }
+    .img-lazy.is-loaded {
+      opacity: 1;
+    }
+    .nav-link-underline {
+      position: relative;
+    }
+    .nav-link-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -4px;
+      width: 100%;
+      height: 2px;
+      background-color: #F26A1B;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 220ms ease-out;
+    }
+    .nav-link-underline:hover::after,
+    .nav-link-underline.active-nav::after {
+      transform: scaleX(1);
+    }
+    .btn-proto {
+      transition: transform 200ms ease-out, opacity 200ms ease-out;
+    }
+    .btn-proto:hover {
+      transform: scale(1.04);
+    }
+    .btn-proto:active {
+      transform: scale(0.96);
+    }
+    .card-proto {
+      transition: transform 240ms ease-out;
+    }
+    .card-proto:hover {
+      transform: translateY(-4px);
+    }
+    .card-proto img.card-zoom {
+      transition: transform 280ms ease-out, opacity 220ms ease-out;
+    }
+    .card-proto:hover img.card-zoom {
+      transform: scale(1.04);
+    }
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 380ms ease-out, transform 380ms ease-out;
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-secondary text-on-secondary font-body antialiased min-h-screen flex flex-col pb-24">
+
+  <!-- CUSTOMER SHELL HEADER (Hidden in Admin Panel) -->
+  <header id="customer-header" class="sticky top-0 z-40 bg-chocolate-dark border-b border-outline/30">
+    <div class="max-w-7xl mx-auto px-gutter-xl py-3 flex items-center justify-between gap-gutter-lg">
+      <button type="button" onclick="goPage(&#39;home&#39;)" class="flex items-center gap-gutter-sm shrink-0 text-left">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0EUfO6teil5bltQrvznHg-WHw2YY7x6cD-VLrEqWx7UoC9eG-KS3kVTYx7LnCZFI7W4z_HUlnRY4jlJzUF7R_dGq9eIGvVaj9pBRDbajCGMxIiBhCzY1nk866zcm5ss4FA1L2JuSEgo3udBX4g2MGdtmGo00qr4TfH0Pul0JIYyOvnA69G44ijQXk4Y-ga0JmJoZF5p10N389EKFlVraRt-zw2XTcMEqRvHluZCu8Thud1-Q" width="48" height="48" decoding="async" alt="Flavorist Fast Food Logo" class="w-12 h-12 rounded-full object-contain bg-secondary" data-stitch-original-src="01bf62bf508c01aa===../../images/opt/brand-logo.webp">
+        <span class="font-script text-script-md text-cream-gold" data-design-text-token="script-md">Flavorist</span>
+      </button>
+
+      <nav aria-label="Main navigation" class="flex items-center gap-gutter-lg">
+        <button type="button" onclick="goPage(&#39;home&#39;)" data-nav="home" class="nav-link-underline active-nav font-label text-label-lg text-cream-gold hover:text-primary transition-colors duration-200">Home</button>
+        <button type="button" onclick="goPage(&#39;menu&#39;)" data-nav="menu" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">Menu</button>
+        <button type="button" onclick="goPage(&#39;menu&#39;, &#39;pizza&#39;)" data-nav="pizza" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">Pizza</button>
+        <button type="button" onclick="openProduct(&#39;Zinger Deal No:1&#39;)" data-nav="deals" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">Deals</button>
+        <button type="button" onclick="goPage(&#39;about&#39;)" data-nav="about" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">About</button>
+        <button type="button" onclick="goPage(&#39;contact&#39;)" data-nav="contact" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">Contact</button>
+        <button type="button" onclick="goPage(&#39;login&#39;)" data-nav="login" class="nav-link-underline font-label text-label-lg text-on-secondary hover:text-primary transition-colors duration-200">Login</button>
+      </nav>
+
+      <div class="flex items-center gap-gutter-md shrink-0">
+        <button type="button" onclick="goPage(&#39;cart&#39;)" aria-label="Open Cart" class="btn-proto relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-secondary text-cream-gold hover:bg-primary hover:text-on-primary">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14.75l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 15.37 5.48 17 7 17h12v-2H7.42c-.14 0-.25-.11-.25-.25z"></path></svg>
+          <span id="nav-cart-badge" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-6 h-6 px-1 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm tabular-nums">2</span>
+        </button>
+
+        <button data-component-id="button-nav-cta" data-component-type="button" data-component-variant="primary" type="button" onclick="goPage(&#39;menu&#39;)" class="btn-proto inline-flex items-center justify-center gap-gutter-xs bg-primary text-on-primary font-label text-label-lg px-gutter-lg py-2.5 rounded-full shadow-md hover:bg-flame-yellow">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"></path></svg>
+          <span data-design-text-token="label-lg">Order Now</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- CUSTOMER PAGES CONTAINER                                  -->
+  <!-- ========================================================= -->
+  <main id="customer-main" class="flex-1">
+
+    <!-- 1. HOME PAGE -->
+    <div id="page-home" class="proto-page page-enter">
+      <!-- Hero Banner with Auto-Playing Slider (4s) -->
+      <section class="relative bg-secondary text-on-secondary overflow-hidden py-section">
+        <div class="max-w-7xl mx-auto px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-6 flex flex-col items-start gap-gutter-lg">
+            <div class="flex flex-col items-start gap-1">
+              <span class="inline-flex items-center gap-gutter-xs px-4 py-1.5 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm uppercase shadow-md">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7c0-1.1-.9-2-2-2h-3v2h3v2.65L13.52 14H10V9H6c-2.21 0-4 1.79-4 4v3h2c0 1.66 1.34 3 3 3s3-1.34 3-3h4.48L19 10.35V7zM7 17c-.55 0-1-.45-1-1h2c0 .55-.45 1-1 1zm12-4c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm0 4c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"></path></svg>
+                <span>Free Home Delivery in Canal Gardens</span>
+              </span>
+              <span class="font-body text-label-sm text-surface-container-high pl-1">Delivery charges apply for other areas.</span>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <h1 class="font-script text-script-lg text-cream-gold" data-design-text-token="script-lg">Savor the Taste</h1>
+              <p class="font-headline text-headline-lg text-on-secondary uppercase" data-design-text-token="headline-lg">Fast, Fresh &amp; Delicious...</p>
+            </div>
+            <p class="font-body text-body-lg text-surface-container-high max-w-prose">
+              Order Now: 0302 0207999 · 0300 2027026 · Shop 09, AA Block Mkt, Canal Gardens, Lahore.
+            </p>
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <button type="button" onclick="goPage(&#39;menu&#39;)" class="btn-proto inline-flex items-center gap-gutter-sm bg-primary text-on-primary font-label text-label-lg px-gutter-xl py-3.5 rounded-full shadow-md hover:bg-flame-yellow">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"></path></svg>
+                <span>Order Now</span>
+              </button>
+              <button type="button" onclick="goPage(&#39;menu&#39;)" class="btn-proto inline-flex items-center gap-gutter-sm bg-surface text-on-surface font-label text-label-lg px-gutter-xl py-3.5 rounded-full shadow-md hover:bg-cream-gold">
+                <span>View Menu</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Slider (Slide 1 loads immediately; Slides 2-3 load afterwards) -->
+          <div class="lg:col-span-6 relative">
+            <div class="relative rounded-xl overflow-hidden shadow-lg border-2 border-primary/40 bg-chocolate-dark aspect-[4/3] img-skeleton-dark">
+              <div id="hero-track" class="flex h-full transition-transform duration-500 ease-out">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAb7xNmmMFTe4Hqygk3J_hWhGgrgIemqtfuQYlAZdKKMOwFsM3AcPaGCE9G7EdlU_P-fzwCVk3q8aJUKtiLxjAYY5eBOZhUnwrrjUDzlSnQxdYok7wnmk9nMQ5dvSn7AbgxixTTBCoiSHq4oBxsWgfnOHn64v5bcIaS2MV3ZU2IY85UCapziFOvGL_cd8iWmjLJMRINFF-Rq2kTdkrlQjN2__WaM7kuKdEqvgksPv59hry8qE8" width="640" height="478" fetchpriority="high" decoding="async" alt="Zinger Burger and Pizza Feast" class="w-full h-full object-cover shrink-0" data-stitch-original-src="833dfe1634b7f14f===../../images/opt/hero_feast.webp">
+                <img data-src="../../images/opt/item_malai_boti_pizza.webp" width="640" height="478" decoding="async" alt="Malai Boti" class="hero-deferred w-full h-full object-cover shrink-0 bg-chocolate-dark">
+                <img data-src="../../images/opt/deal_zinger_combo.webp" width="640" height="478" decoding="async" alt="Zinger Deal No:1" class="hero-deferred w-full h-full object-cover shrink-0 bg-chocolate-dark">
+              </div>
+              <button type="button" onclick="moveHero(-1)" aria-label="Previous slide" class="btn-proto absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-chocolate-dark/85 text-cream-gold flex items-center justify-center">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path></svg>
+              </button>
+              <button type="button" onclick="moveHero(1)" aria-label="Next slide" class="btn-proto absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-chocolate-dark/85 text-cream-gold flex items-center justify-center">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg>
+              </button>
+              <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2">
+                <button type="button" onclick="setHero(0)" aria-label="Slide 1" class="hero-dot w-3 h-3 rounded-full bg-primary"></button>
+                <button type="button" onclick="setHero(1)" aria-label="Slide 2" class="hero-dot w-3 h-3 rounded-full bg-surface/60"></button>
+                <button type="button" onclick="setHero(2)" aria-label="Slide 3" class="hero-dot w-3 h-3 rounded-full bg-surface/60"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Deals Horizontal Carousel (Orange Band) -->
+      <section class="reveal-section is-visible bg-primary text-on-primary py-section">
+        <div class="max-w-7xl mx-auto px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-script text-script-md text-secondary">Hot Combo</span>
+              <h2 class="font-headline text-headline-xl text-on-primary uppercase">Special Deal</h2>
+            </div>
+          </div>
+
+          <div id="deals-slider" class="flex gap-gutter-lg overflow-x-auto pb-2 scroll-smooth">
+            <article onclick="openProduct(&#39;Zinger Deal No:1&#39;)" class="card-proto cursor-pointer max-w-md w-full bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg ring-4 ring-flame-yellow">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Zinger Deal No:1" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="1bd10b9da637a8ad===../../images/opt/deal_zinger_combo.webp"></div>
+              <div class="p-gutter-lg flex flex-col gap-2">
+                <h3 class="font-headline text-headline-md text-secondary uppercase">Zinger Deal No:1</h3>
+                <p class="font-body text-body-md text-outline">Zinger Burger + Fries + Next Coke</p>
+                <div class="flex items-center justify-between pt-2">
+                  <span class="font-title text-title-lg text-secondary tabular-nums">Rs. 550</span>
+                  <span class="bg-primary text-on-primary font-label text-label-sm px-4 py-1.5 rounded-full">View Deal →</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Popular Items Horizontal Slider (Chocolate Band) -->
+      <section class="reveal-section bg-secondary text-on-secondary py-section">
+        <div class="max-w-7xl mx-auto px-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-script text-script-md text-cream-gold">Crowd Favorites</span>
+              <h2 class="font-headline text-headline-xl text-on-secondary uppercase">Popular Items</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="scrollSlider(&#39;popular-slider&#39;, -360)" aria-label="Scroll popular left" class="btn-proto w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center"><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path></svg></button>
+              <button type="button" onclick="scrollSlider(&#39;popular-slider&#39;, 360)" aria-label="Scroll popular right" class="btn-proto w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center"><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"></path></svg></button>
+            </div>
+          </div>
+
+          <div id="popular-slider" class="flex gap-gutter-lg overflow-x-auto pb-2 scroll-smooth">
+            <article onclick="openProduct(&#39;Zinger Burger&#39;)" class="card-proto cursor-pointer min-w-[300px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Zinger Burger" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="2c39208aec792ddc===../../images/opt/item_zinger_burger.webp"></div>
+              <div class="p-gutter-md flex items-center justify-between">
+                <div><h3 class="font-headline text-headline-md text-secondary uppercase">Zinger Burger</h3><span class="font-title text-title-md text-outline tabular-nums">Rs. 370</span></div>
+                <span class="bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full">Select</span>
+              </div>
+            </article>
+            <article onclick="openProduct(&#39;Zinger Cheese Burger&#39;)" class="card-proto cursor-pointer min-w-[300px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Zinger Cheese Burger" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="6f9467d4530b7529===../../images/opt/item_zinger_cheese_burger.webp"></div>
+              <div class="p-gutter-md flex items-center justify-between">
+                <div><h3 class="font-headline text-headline-md text-secondary uppercase">Zinger Cheese Burger</h3><span class="font-title text-title-md text-outline tabular-nums">Rs. 450</span></div>
+                <span class="bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full">Select</span>
+              </div>
+            </article>
+            <article onclick="openProduct(&#39;Chicken Cheese Shawarma&#39;)" class="card-proto cursor-pointer min-w-[300px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Chicken Cheese Shawarma" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp"></div>
+              <div class="p-gutter-md flex items-center justify-between">
+                <div><h3 class="font-headline text-headline-md text-secondary uppercase">Chicken Cheese Shawarma</h3><span class="font-title text-title-md text-outline tabular-nums">Rs. 350</span></div>
+                <span class="bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full">Select</span>
+              </div>
+            </article>
+            <article onclick="openProduct(&#39;Loaded Fries&#39;)" class="card-proto cursor-pointer min-w-[300px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Loaded Fries" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp"></div>
+              <div class="p-gutter-md flex items-center justify-between">
+                <div><h3 class="font-headline text-headline-md text-secondary uppercase">Loaded Fries</h3><span class="font-title text-title-md text-outline tabular-nums">From Rs. 400</span></div>
+                <span class="bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full">Select</span>
+              </div>
+            </article>
+            <article onclick="openProduct(&#39;Malai Boti&#39;)" class="card-proto cursor-pointer min-w-[300px] bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg">
+              <div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Malai Boti" class="card-zoom img-lazy w-full h-full object-cover" data-stitch-original-src="09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp"></div>
+              <div class="p-gutter-md flex items-center justify-between">
+                <div><h3 class="font-headline text-headline-md text-secondary uppercase">Malai Boti</h3><span class="font-title text-title-md text-outline tabular-nums">From Rs. 600</span></div>
+                <span class="bg-primary text-on-primary font-label text-label-sm px-3 py-1.5 rounded-full">Select</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Auto-Sliding Customer Reviews Carousel (Orange Band) -->
+      <section class="reveal-section bg-primary text-on-primary py-section">
+        <div class="max-w-4xl mx-auto px-gutter-xl text-center flex flex-col items-center gap-gutter-lg">
+          <div>
+            <span class="font-script text-script-md text-secondary">Local Love</span>
+            <h2 class="font-headline text-headline-xl text-on-primary uppercase">What Lahore Says</h2>
+          </div>
+          <div class="w-full bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg min-h-[160px] flex flex-col justify-center gap-gutter-sm">
+            <p id="review-quote" class="font-body text-body-lg text-on-surface">&#34;Zinger Deal No:1 is unbeatable for Rs. 550. Crispy chicken and hot fries arrived right on time in AA Block.&#34;</p>
+            <p id="review-author" class="font-label text-label-sm text-outline uppercase">Hamza Tariq · Canal Gardens</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 2. MENU PAGE (All Categories) -->
+    <div id="page-menu" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-7xl mx-auto px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <span class="font-script text-script-md text-cream-gold">Explore</span>
+            <h1 class="font-headline text-headline-xl text-on-secondary uppercase">Full Menu</h1>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="filterMenu(&#39;all&#39;)" data-mcat="all" class="mcat-btn px-4 py-2 rounded-full font-label text-label-sm bg-primary text-on-primary">All</button>
+            <button type="button" onclick="filterMenu(&#39;pizza&#39;)" data-mcat="pizza" class="mcat-btn px-4 py-2 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Pizza</button>
+            <button type="button" onclick="filterMenu(&#39;burgers&#39;)" data-mcat="burgers" class="mcat-btn px-4 py-2 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Burgers</button>
+            <button type="button" onclick="filterMenu(&#39;shawarma&#39;)" data-mcat="shawarma" class="mcat-btn px-4 py-2 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Shawarma</button>
+            <button type="button" onclick="filterMenu(&#39;fried&#39;)" data-mcat="fried" class="mcat-btn px-4 py-2 rounded-full font-label text-label-sm bg-chocolate-dark text-on-secondary">Fried Items</button>
+          </div>
+        </div>
+        <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg"></div>
+      </div>
+    </div>
+
+    <!-- 3. PRODUCT DETAILS PAGE (Part 2: Thumbnails, S/M/L, Extras, Qty, Add Animation) -->
+    <div id="page-product" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-6xl mx-auto px-gutter-xl">
+        <button type="button" onclick="goPage(&#39;menu&#39;)" class="inline-flex items-center gap-1 font-label text-label-lg text-cream-gold hover:text-primary mb-gutter-md">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"></path></svg>
+          <span>Back to Menu</span>
+        </button>
+
+        <div class="bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+          <!-- Left: Gallery + Thumbnails -->
+          <div class="lg:col-span-6 flex flex-col gap-gutter-sm">
+            <div class="aspect-[4/3] rounded-xl overflow-hidden bg-surface-container img-skeleton">
+              <img id="pd-main-img" src="https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU" width="640" height="478" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Product" class="img-lazy w-full h-full object-cover" data-stitch-original-src="09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp">
+            </div>
+            <div id="pd-thumbs" class="grid grid-cols-4 gap-gutter-sm">
+              <button type="button" onclick="setPdThumb(&#39;../../images/opt/item_malai_boti_pizza.webp&#39;)" class="rounded-lg overflow-hidden border-2 border-primary aspect-[4/3] img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU" width="160" height="120" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Thumb 1" class="img-lazy w-full h-full object-cover" data-stitch-original-src="09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp"></button>
+              <button type="button" onclick="setPdThumb(&#39;../../images/opt/item_chicken_tikka_pizza.webp&#39;)" class="rounded-lg overflow-hidden border border-outline-subtle aspect-[4/3] img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0" width="160" height="120" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Thumb 2" class="img-lazy w-full h-full object-cover" data-stitch-original-src="05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp"></button>
+              <button type="button" onclick="setPdThumb(&#39;../../images/opt/item_stuffed_crust_pizza.webp&#39;)" class="rounded-lg overflow-hidden border border-outline-subtle aspect-[4/3] img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U" width="160" height="120" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Thumb 3" class="img-lazy w-full h-full object-cover" data-stitch-original-src="2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp"></button>
+              <button type="button" onclick="setPdThumb(&#39;../../images/opt/hero_feast.webp&#39;)" class="rounded-lg overflow-hidden border border-outline-subtle aspect-[4/3] img-skeleton"><img src="https://lh3.googleusercontent.com/aida/ALJJyrAb7xNmmMFTe4Hqygk3J_hWhGgrgIemqtfuQYlAZdKKMOwFsM3AcPaGCE9G7EdlU_P-fzwCVk3q8aJUKtiLxjAYY5eBOZhUnwrrjUDzlSnQxdYok7wnmk9nMQ5dvSn7AbgxixTTBCoiSHq4oBxsWgfnOHn64v5bcIaS2MV3ZU2IY85UCapziFOvGL_cd8iWmjLJMRINFF-Rq2kTdkrlQjN2__WaM7kuKdEqvgksPv59hry8qE8" width="160" height="120" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Thumb 4" class="img-lazy w-full h-full object-cover" data-stitch-original-src="833dfe1634b7f14f===../../images/opt/hero_feast.webp"></button>
+            </div>
+          </div>
+
+          <!-- Right: Options & Add to Cart -->
+          <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <h1 id="pd-title" class="font-headline text-headline-xl text-secondary uppercase">Malai Boti Pizza</h1>
+              <span id="pd-unit-price" class="font-title text-title-lg text-secondary tabular-nums shrink-0">Rs. 600</span>
+            </div>
+            <p id="pd-desc" class="font-body text-body-md text-outline">Creamy malai boti chicken chunks, mild green chilies, and rich bubbling mozzarella.</p>
+
+            <!-- What's Included (Shown ONLY for Deals & Combos) -->
+            <div id="pd-included-wrap" class="hidden flex flex-col gap-gutter-xs rounded-xl bg-surface-container p-gutter-md">
+              <span class="font-label text-label-sm text-secondary uppercase">What’s Included</span>
+              <ul id="pd-included-list" class="list-disc list-inside font-body text-body-md text-secondary flex flex-col gap-1"></ul>
+            </div>
+
+            <!-- Segmented S / M / L Selector (Shown ONLY for Pizza items) -->
+            <div id="pd-size-wrap" class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-secondary uppercase">Select Size</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-full bg-surface-container">
+                <button type="button" onclick="setPdSize(&#39;S&#39;)" id="pd-size-S" class="py-2 rounded-full font-label text-label-sm transition-colors duration-200 bg-primary text-on-primary">Small</button>
+                <button type="button" onclick="setPdSize(&#39;M&#39;)" id="pd-size-M" class="py-2 rounded-full font-label text-label-sm transition-colors duration-200 text-secondary hover:bg-surface">Medium</button>
+                <button type="button" onclick="setPdSize(&#39;L&#39;)" id="pd-size-L" class="py-2 rounded-full font-label text-label-sm transition-colors duration-200 text-secondary hover:bg-surface">Large</button>
+              </div>
+            </div>
+
+            <!-- Optional Add-On -->
+            <div id="pd-extras-wrap" class="flex flex-col gap-gutter-xs border-t border-outline-subtle pt-gutter-sm">
+              <span class="font-label text-label-sm text-secondary uppercase">Add-On</span>
+              <div class="grid grid-cols-1 gap-2">
+                <label class="flex items-center gap-2 font-body text-body-md cursor-pointer"><input type="checkbox" class="pd-extra rounded text-primary" data-name="Garlic Mayo / Thousand Dip" data-price="50" onchange="updatePdTotal()"> Garlic Mayo / Thousand Dip (+Rs. 50)</label>
+              </div>
+            </div>
+
+            <!-- Qty & Add to Cart -->
+            <div class="flex items-center gap-gutter-md pt-gutter-sm">
+              <div class="inline-flex items-center gap-3 bg-surface-container rounded-full px-3 py-1.5">
+                <button type="button" onclick="stepPdQty(-1)" class="w-8 h-8 rounded-full bg-surface text-secondary font-title">-</button>
+                <span id="pd-qty" class="font-title text-title-md text-secondary tabular-nums">1</span>
+                <button type="button" onclick="stepPdQty(1)" class="w-8 h-8 rounded-full bg-surface text-secondary font-title">+</button>
+              </div>
+              <button type="button" id="pd-add-btn" onclick="addPdToCart()" class="btn-proto flex-1 inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg py-3.5 rounded-full shadow-md hover:bg-flame-yellow">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zm-9.83-3.25.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.86-7.01L19.42 4h-.01l-1.1 2-2.76 5H8.53L8.4 10.73 6.16 6l-.95-2-.94-2H1v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.13 0-.25-.11-.25-.25z"></path></svg>
+                <span id="pd-add-label">Add to Cart · Rs. 600</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. CART PAGE -->
+    <div id="page-cart" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-6xl mx-auto px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <div class="lg:col-span-8 bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+          <h1 class="font-headline text-headline-xl text-secondary uppercase">Your Cart</h1>
+          <div id="cart-items-list" class="divide-y divide-outline-subtle"></div>
+          <div class="flex items-center gap-gutter-sm pt-gutter-sm">
+            <input id="promo-input" type="text" placeholder="Promo code (try FLAVOR10)" class="flex-1 rounded-full border-outline-subtle bg-surface-container/60 text-on-surface px-4 py-2.5 font-body text-body-md">
+            <button type="button" onclick="applyPromo()" class="btn-proto bg-secondary text-on-secondary font-label text-label-lg px-6 py-2.5 rounded-full">Apply</button>
+          </div>
+          <p id="promo-msg" class="hidden font-label text-label-sm text-success"></p>
+        </div>
+
+        <aside class="lg:col-span-4 bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg border-2 border-primary flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-lg text-secondary uppercase">Order Summary</h2>
+          <div class="flex flex-col gap-2 font-body text-body-md">
+            <div class="flex justify-between"><span class="text-outline">Subtotal</span><span id="cart-sub" class="tabular-nums">Rs. 0</span></div>
+            <div class="flex justify-between items-start gap-2">
+              <div class="flex flex-col">
+                <span class="text-outline">Free Home Delivery in Canal Gardens</span>
+                <span class="text-outline text-label-sm">Delivery charges apply for other areas.</span>
+              </div>
+              <span class="text-success font-label shrink-0">FREE</span>
+            </div>
+            <div id="cart-discount-row" class="hidden flex justify-between text-success"><span>Promo (10%)</span><span id="cart-discount" class="tabular-nums">-Rs. 0</span></div>
+            <div class="flex justify-between border-t border-outline-subtle pt-2 font-title text-title-lg text-secondary"><span>Total</span><span id="cart-total" class="tabular-nums">Rs. 0</span></div>
+          </div>
+          <button type="button" onclick="goPage(&#39;checkout&#39;)" class="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3.5 rounded-full shadow-md">Proceed to Checkout →</button>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 5. CHECKOUT PAGE -->
+    <div id="page-checkout" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-6xl mx-auto px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <div class="lg:col-span-7 bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+          <h1 class="font-headline text-headline-xl text-secondary uppercase">Checkout</h1>
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-full bg-surface-container">
+            <button type="button" id="chk-del" onclick="setChkMode(&#39;delivery&#39;)" class="py-2 rounded-full font-label text-label-lg bg-primary text-on-primary">Delivery</button>
+            <button type="button" id="chk-pick" onclick="setChkMode(&#39;pickup&#39;)" class="py-2 rounded-full font-label text-label-lg text-secondary">Pickup (Shop 09)</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
+            <input type="text" value="Usman Raza" placeholder="Full Name" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+            <input type="tel" value="0301 4455667" placeholder="Phone / WhatsApp" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+          </div>
+          <div id="chk-addr" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+            <input type="text" value="House 42, Street 4, AA Block, Canal Gardens" placeholder="Address" class="md:col-span-2 rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+            <select id="chk-area" onchange="updateCheckoutTotal()" aria-label="Area" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+              <option value="Canal Gardens" selected>Canal Gardens</option>
+              <option value="Other Area">Other Area (Lahore)</option>
+            </select>
+            <input type="text" placeholder="Delivery Notes" class="md:col-span-3 rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+          </div>
+          <div class="flex flex-col gap-2 pt-2">
+            <span class="font-label text-label-sm text-secondary uppercase">Payment Method</span>
+            <div class="grid grid-cols-3 gap-gutter-sm">
+              <button type="button" onclick="selectPay(this)" class="pay-opt p-3 rounded-xl border-2 border-primary bg-surface-container font-label text-label-sm text-secondary">Cash on Delivery</button>
+              <button type="button" onclick="selectPay(this)" class="pay-opt p-3 rounded-xl border border-outline-subtle bg-surface font-label text-label-sm text-secondary">Credit / Debit Card</button>
+              <button type="button" onclick="selectPay(this)" class="pay-opt p-3 rounded-xl border border-outline-subtle bg-surface font-label text-label-sm text-secondary">Online Payment</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-5 bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg border-2 border-primary flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-lg text-secondary uppercase">Order Summary</h2>
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between font-body text-body-md"><span class="text-outline">Delivery Fee</span><strong id="chk-delivery-fee" class="text-success font-label">FREE</strong></div>
+            <p class="font-body text-body-md text-secondary">Free Home Delivery in Canal Gardens</p>
+            <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+          </div>
+          <p class="font-body text-body-md text-outline border-t border-outline-subtle pt-2">Total Payable: <strong id="chk-total" class="text-secondary tabular-nums">Rs. 950</strong></p>
+          <button type="button" onclick="placeOrder()" class="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3.5 rounded-full shadow-md">Place Order →</button>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 6. ORDER CONFIRMATION & TRACKING -->
+    <div id="page-confirmation" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-4xl mx-auto px-gutter-xl bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-lg text-center items-center">
+        <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success text-on-success">
+          <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"></path></svg>
+        </span>
+        <div>
+          <span class="font-label text-label-sm text-success uppercase">Order Confirmed · #FLV-1048</span>
+          <h1 class="font-headline text-headline-xl text-secondary uppercase">Thank You! Your Food Is Firing Up</h1>
+        </div>
+        <div class="w-full grid grid-cols-4 gap-gutter-sm pt-2">
+          <div class="flex flex-col gap-1"><div class="h-2.5 rounded-full bg-success"></div><span class="font-label text-label-sm text-secondary">Order Received</span></div>
+          <div class="flex flex-col gap-1"><div class="h-2.5 rounded-full bg-primary"></div><span class="font-label text-label-sm text-secondary">Preparing</span></div>
+          <div class="flex flex-col gap-1"><div class="h-2.5 rounded-full bg-surface-container-high"></div><span class="font-label text-label-sm text-outline">Out for Delivery</span></div>
+          <div class="flex flex-col gap-1"><div class="h-2.5 rounded-full bg-surface-container-high"></div><span class="font-label text-label-sm text-outline">Delivered</span></div>
+        </div>
+        <button type="button" onclick="goPage(&#39;home&#39;)" class="btn-proto bg-secondary text-on-secondary font-label text-label-lg px-gutter-xl py-3 rounded-full">Back to Home</button>
+      </div>
+    </div>
+
+    <!-- 7. LOGIN / SIGN UP PAGE (with Login as Admin) -->
+    <div id="page-login" class="proto-page hidden page-enter py-section">
+      <div class="max-w-md mx-auto bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+        <h1 class="font-headline text-headline-xl text-secondary uppercase text-center">Customer Login</h1>
+        <input type="email" value="usman@lahore.pk" placeholder="Email or Phone" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+        <input type="password" value="••••••••" placeholder="Password" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+        <button type="button" onclick="goPage(&#39;home&#39;)" class="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full">Sign In</button>
+        <div class="border-t border-outline-subtle pt-gutter-sm text-center">
+          <button type="button" onclick="enterAdminLogin()" class="font-label text-label-lg text-outline hover:text-secondary underline">Login as Admin →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. ABOUT PAGE -->
+    <div id="page-about" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-6xl mx-auto px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-6 rounded-xl overflow-hidden shadow-lg img-skeleton-dark">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDK580-IDDc-ZER3pY1t_wPRp8kxe1pNs_5yxBP68aEO-k8_dLtQ6fKsWZT8UQWrpaMy9Pdfj3i1CB-priYS8YoHpEsoa2MoSaUNB4eBU1z9C3ioUfLcnD0Ml5Z44t_lWWjcatkjNYWI-RLU-7ucPo_iP9Wh6PqDe80qMlsC7atkZ_7vSIR1-XqnGYmQxgF0K3TIWxt3R1yyR-RECxk8OyzKds8QBlY1cRn9pzYweqqAQA3wPY" width="314" height="420" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Flavorist Shop Front" class="img-lazy w-full h-96 object-cover" data-stitch-original-src="082a9309cf2222f4===../../images/opt/shop_front.webp">
+        </div>
+        <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+          <span class="font-script text-script-md text-cream-gold">Fast, Fresh &amp; Delicious...</span>
+          <h1 class="font-headline text-headline-xl text-on-secondary uppercase">Shop 09, AA Block Mkt, Canal Gardens, Lahore</h1>
+          <p class="font-body text-body-lg text-surface-container-high">Born at Shop 09, AA Block Mkt, Canal Gardens, Lahore, Flavorist Fast Food serves fresh pizzas, burgers, shawarma, and fried items. Order Now: 0302 0207999 · 0300 2027026.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. CONTACT PAGE -->
+    <div id="page-contact" class="proto-page hidden page-enter py-section-sm">
+      <div class="max-w-5xl mx-auto px-gutter-xl flex flex-col gap-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
+          <div class="bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+            <h1 class="font-headline text-headline-xl text-secondary uppercase">Contact Us</h1>
+            <p class="font-body text-body-md text-outline">Shop 09, AA Block Mkt, Canal Gardens, Lahore</p>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-outline uppercase">Order Now</span>
+              <a href="tel:03020207999" class="font-title text-title-lg text-secondary tabular-nums hover:text-primary transition-colors">0302 0207999</a>
+              <a href="tel:03002027026" class="font-title text-title-lg text-secondary tabular-nums hover:text-primary transition-colors">0300 2027026</a>
+              <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-body text-body-md text-secondary hover:text-primary transition-colors">
+                <svg class="w-5 h-5 fill-current text-primary shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg>
+                <span>flavorist.pk@gmail.com</span>
+              </a>
+            </div>
+            <div class="rounded-lg bg-surface-container p-3 flex flex-col gap-0.5">
+              <p class="font-label text-label-sm text-secondary">Free Home Delivery in Canal Gardens</p>
+              <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+            </div>
+
+            <!-- Social & Contact Icons -->
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-1">
+              <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.48c.27-.3.6-.37.8-.37h.58c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z"></path></svg>
+              </a>
+              <a href="https://www.youtube.com/@Flavorist_Foods" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"></path></svg>
+              </a>
+              <a href="[PASTE FACEBOOK LINK HERE]" data-url="[PASTE FACEBOOK LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Facebook — [PASTE FACEBOOK LINK HERE]" title="Facebook: [PASTE FACEBOOK LINK HERE]" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z"></path></svg>
+              </a>
+              <a href="[PASTE INSTAGRAM LINK HERE]" data-url="[PASTE INSTAGRAM LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Instagram — [PASTE INSTAGRAM LINK HERE]" title="Instagram: [PASTE INSTAGRAM LINK HERE]" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.4 5.6 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.6 18.4 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg>
+              </a>
+              <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email flavorist.pk@gmail.com" title="Email" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg>
+              </a>
+              <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" aria-label="Google Maps Location" title="Google Maps" class="w-10 h-10 rounded-full bg-surface-container text-secondary flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"></path></svg>
+              </a>
+            </div>
+
+            <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" class="btn-proto inline-flex items-center justify-center gap-2 bg-success text-on-success font-label text-label-lg py-3 rounded-full">Order on WhatsApp</a>
+          </div>
+
+          <div class="bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-lg text-secondary uppercase">Send a Message</h2>
+            <input type="text" placeholder="Your Name" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2">
+            <input type="tel" placeholder="Phone Number" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2">
+            <textarea rows="3" placeholder="Message or catering inquiry..." class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2"></textarea>
+            <button type="button" onclick="showToast(&#39;Message sent to Flavorist!&#39;)" class="btn-proto bg-primary text-on-primary font-label text-label-lg py-3 rounded-full">Send Message</button>
+          </div>
+        </div>
+
+        <!-- Visit Our Shop: Static Map Preview Card + Get Directions -->
+        <div class="bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
+          <div class="md:col-span-5 rounded-xl overflow-hidden bg-surface-container img-skeleton">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDK580-IDDc-ZER3pY1t_wPRp8kxe1pNs_5yxBP68aEO-k8_dLtQ6fKsWZT8UQWrpaMy9Pdfj3i1CB-priYS8YoHpEsoa2MoSaUNB4eBU1z9C3ioUfLcnD0Ml5Z44t_lWWjcatkjNYWI-RLU-7ucPo_iP9Wh6PqDe80qMlsC7atkZ_7vSIR1-XqnGYmQxgF0K3TIWxt3R1yyR-RECxk8OyzKds8QBlY1cRn9pzYweqqAQA3wPY" width="314" height="420" loading="lazy" decoding="async" onload="this.classList.add(&#39;is-loaded&#39;)" alt="Flavorist Fast Food Shop 09 Canal Gardens Lahore" class="img-lazy w-full h-56 object-cover" data-stitch-original-src="082a9309cf2222f4===../../images/opt/shop_front.webp">
+          </div>
+          <div class="md:col-span-7 flex flex-col items-start gap-gutter-sm">
+            <span class="font-script text-script-md text-secondary">Visit Our Shop</span>
+            <h2 class="font-headline text-headline-lg text-secondary uppercase">Shop 09, AA Block Mkt, Canal Gardens, Lahore</h2>
+            <p class="font-body text-body-md text-secondary">Free Home Delivery in Canal Gardens</p>
+            <p class="font-body text-label-sm text-outline">Delivery charges apply for other areas.</p>
+            <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" class="btn-proto inline-flex items-center gap-2 bg-primary text-on-primary font-label text-label-lg px-gutter-xl py-3 rounded-full shadow-md hover:bg-flame-yellow">
+              <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"></path></svg>
+              <span>Get Directions</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- ADMIN PANEL FLOW (Part 4)                                 -->
+  <!-- ========================================================= -->
+  <section id="admin-shell" class="hidden flex-1 flex flex-col">
+    <!-- Admin Login -->
+    <div id="admin-login-view" class="flex-1 flex items-center justify-center py-section px-gutter-xl">
+      <div class="max-w-md w-full bg-surface text-on-surface rounded-xl p-gutter-xl shadow-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-center gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0EUfO6teil5bltQrvznHg-WHw2YY7x6cD-VLrEqWx7UoC9eG-KS3kVTYx7LnCZFI7W4z_HUlnRY4jlJzUF7R_dGq9eIGvVaj9pBRDbajCGMxIiBhCzY1nk866zcm5ss4FA1L2JuSEgo3udBX4g2MGdtmGo00qr4TfH0Pul0JIYyOvnA69G44ijQXk4Y-ga0JmJoZF5p10N389EKFlVraRt-zw2XTcMEqRvHluZCu8Thud1-Q" width="48" height="48" loading="lazy" decoding="async" alt="Logo" class="w-12 h-12 rounded-full bg-secondary" data-stitch-original-src="01bf62bf508c01aa===../../images/opt/brand-logo.webp">
+          <span class="font-headline text-headline-lg text-secondary uppercase">Flavorist Admin</span>
+        </div>
+        <input type="text" value="admin@flavorist.pk" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+        <input type="password" value="••••••••" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2.5">
+        <button type="button" onclick="enterAdminDashboard()" class="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full">Login to Dashboard</button>
+        <button type="button" onclick="exitAdminToCustomer()" class="font-label text-label-sm text-outline hover:text-secondary underline text-center">← Back to Customer Storefront</button>
+      </div>
+    </div>
+
+    <!-- Admin Workspace (Identical Sidebar on Every Admin Page) -->
+    <div id="admin-workspace" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-screen">
+      <aside class="lg:col-span-3 bg-chocolate-dark text-on-chocolate-dark p-gutter-lg flex flex-col justify-between border-r border-outline/30">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0EUfO6teil5bltQrvznHg-WHw2YY7x6cD-VLrEqWx7UoC9eG-KS3kVTYx7LnCZFI7W4z_HUlnRY4jlJzUF7R_dGq9eIGvVaj9pBRDbajCGMxIiBhCzY1nk866zcm5ss4FA1L2JuSEgo3udBX4g2MGdtmGo00qr4TfH0Pul0JIYyOvnA69G44ijQXk4Y-ga0JmJoZF5p10N389EKFlVraRt-zw2XTcMEqRvHluZCu8Thud1-Q" width="40" height="40" loading="lazy" decoding="async" alt="Logo" class="w-10 h-10 rounded-full bg-secondary" data-stitch-original-src="01bf62bf508c01aa===../../images/opt/brand-logo.webp">
+            <span class="font-script text-script-md text-cream-gold">Flavorist Admin</span>
+          </div>
+          <nav class="flex flex-col gap-1">
+            <button type="button" onclick="goAdmin(&#39;dashboard&#39;)" data-anav="dashboard" class="anav-btn text-left px-4 py-2.5 rounded-full font-label text-label-lg bg-primary text-on-primary">Dashboard</button>
+            <button type="button" onclick="goAdmin(&#39;orders&#39;)" data-anav="orders" class="anav-btn text-left px-4 py-2.5 rounded-full font-label text-label-lg text-on-chocolate-dark hover:bg-secondary">Orders</button>
+            <button type="button" onclick="goAdmin(&#39;menu&#39;)" data-anav="menu" class="anav-btn text-left px-4 py-2.5 rounded-full font-label text-label-lg text-on-chocolate-dark hover:bg-secondary">Menu Management</button>
+            <button type="button" onclick="goAdmin(&#39;customers&#39;)" data-anav="customers" class="anav-btn text-left px-4 py-2.5 rounded-full font-label text-label-lg text-on-chocolate-dark hover:bg-secondary">Customers</button>
+            <button type="button" onclick="goAdmin(&#39;offers&#39;)" data-anav="offers" class="anav-btn text-left px-4 py-2.5 rounded-full font-label text-label-lg text-on-chocolate-dark hover:bg-secondary">Offers &amp; Deals</button>
+          </nav>
+        </div>
+        <button type="button" onclick="logoutAdmin()" class="btn-proto bg-fire-red text-on-fire-red font-label text-label-lg py-2.5 rounded-full">Logout</button>
+      </aside>
+
+      <div class="lg:col-span-9 p-gutter-xl bg-secondary text-on-secondary">
+        <!-- Admin Dashboard -->
+        <div id="ad-dashboard" class="ad-page page-enter flex flex-col gap-gutter-lg">
+          <h1 class="font-headline text-headline-xl text-cream-gold uppercase">Dashboard</h1>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-lg">
+            <div class="bg-surface text-on-surface rounded-xl p-gutter-lg"><span class="font-label text-label-sm text-outline">Total Orders</span><p class="font-headline text-headline-xl text-secondary tabular-nums">148</p></div>
+            <div class="bg-surface text-on-surface rounded-xl p-gutter-lg"><span class="font-label text-label-sm text-outline">Today&#39;s Sales</span><p class="font-headline text-headline-xl text-secondary tabular-nums">Rs. 18,450</p></div>
+            <div class="bg-surface text-on-surface rounded-xl p-gutter-lg"><span class="font-label text-label-sm text-outline">Active Orders</span><p class="font-headline text-headline-xl text-secondary tabular-nums">6</p></div>
+          </div>
+          <!-- Sales Chart -->
+          <div class="bg-surface text-on-surface rounded-xl p-gutter-lg">
+            <h2 class="font-headline text-headline-md text-secondary uppercase mb-gutter-md">Weekly Sales (PKR)</h2>
+            <div class="grid grid-cols-7 gap-gutter-sm items-end h-44 pt-4">
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-1/2"></div><span class="font-label text-label-sm text-outline">Mon</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-3/5"></div><span class="font-label text-label-sm text-outline">Tue</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-2/3"></div><span class="font-label text-label-sm text-outline">Wed</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-3/4"></div><span class="font-label text-label-sm text-outline">Thu</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-5/6"></div><span class="font-label text-label-sm text-outline">Fri</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-fire-red rounded-t-lg h-full"></div><span class="font-label text-label-sm text-secondary">Sat</span></div>
+              <div class="flex flex-col items-center gap-1 h-full justify-end"><div class="w-full bg-primary rounded-t-lg h-4/5"></div><span class="font-label text-label-sm text-outline">Sun</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Orders -->
+        <div id="ad-orders" class="ad-page hidden page-enter flex flex-col gap-gutter-lg">
+          <h1 class="font-headline text-headline-xl text-cream-gold uppercase">Orders</h1>
+          <div class="bg-surface text-on-surface rounded-xl overflow-hidden shadow-xl">
+            <table class="w-full text-left">
+              <thead class="bg-surface-container font-label text-label-sm text-secondary uppercase">
+                <tr><th class="p-4">Order</th><th class="p-4">Customer</th><th class="p-4">Total</th><th class="p-4">Status</th><th class="p-4">Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-outline-subtle font-body text-body-md">
+                <tr class="hover:bg-surface-container/60 transition-colors duration-200 cursor-pointer" onclick="openAdminOrder(&#39;#FLV-1048&#39;, &#39;Usman Raza&#39;, &#39;Rs. 950&#39;)">
+                  <td class="p-4 font-title text-secondary tabular-nums">#FLV-1048</td>
+                  <td class="p-4">Usman Raza</td>
+                  <td class="p-4 tabular-nums">Rs. 950</td>
+                  <td class="p-4"><span id="astatus-1048" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">New</span></td>
+                  <td class="p-4"><button type="button" onclick="event.stopPropagation(); cycleAdminOrder(&#39;1048&#39;)" class="bg-secondary text-on-secondary px-3 py-1 rounded-full font-label text-label-sm">Next Status</button></td>
+                </tr>
+                <tr class="hover:bg-surface-container/60 transition-colors duration-200 cursor-pointer" onclick="openAdminOrder(&#39;#FLV-1047&#39;, &#39;Ayesha Siddiqui&#39;, &#39;Rs. 2,150&#39;)">
+                  <td class="p-4 font-title text-secondary tabular-nums">#FLV-1047</td>
+                  <td class="p-4">Ayesha Siddiqui</td>
+                  <td class="p-4 tabular-nums">Rs. 2,150</td>
+                  <td class="p-4"><span id="astatus-1047" class="px-3 py-1 rounded-full bg-flame-yellow text-on-flame-yellow font-label text-label-sm">Preparing</span></td>
+                  <td class="p-4"><button type="button" onclick="event.stopPropagation(); cycleAdminOrder(&#39;1047&#39;)" class="bg-secondary text-on-secondary px-3 py-1 rounded-full font-label text-label-sm">Next Status</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="admin-order-detail" class="hidden bg-surface text-on-surface rounded-xl p-gutter-lg shadow-xl">
+            <h2 id="aod-title" class="font-headline text-headline-md text-secondary uppercase">Order Details</h2>
+            <p id="aod-body" class="font-body text-body-md text-outline mt-1"></p>
+          </div>
+        </div>
+
+        <!-- Admin Menu Management -->
+        <div id="ad-menu" class="ad-page hidden page-enter flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <h1 class="font-headline text-headline-xl text-cream-gold uppercase">Menu Management</h1>
+            <button type="button" onclick="toggleAddMenuModal(true)" class="btn-proto bg-primary text-on-primary font-label text-label-lg px-5 py-2.5 rounded-full">+ Add New Item</button>
+          </div>
+          <div id="admin-menu-list" class="bg-surface text-on-surface rounded-xl divide-y divide-outline-subtle shadow-xl"></div>
+        </div>
+
+        <!-- Admin Customers -->
+        <div id="ad-customers" class="ad-page hidden page-enter flex flex-col gap-gutter-lg">
+          <h1 class="font-headline text-headline-xl text-cream-gold uppercase">Customers</h1>
+          <div class="bg-surface text-on-surface rounded-xl divide-y divide-outline-subtle shadow-xl">
+            <div class="p-4 flex justify-between hover:bg-surface-container/50"><span>Usman Raza · 0301 4455667</span><span class="font-label text-label-sm text-outline">6 Orders · Canal Gardens</span></div>
+            <div class="p-4 flex justify-between hover:bg-surface-container/50"><span>Ayesha Siddiqui · 0321 8899001</span><span class="font-label text-label-sm text-outline">4 Orders · Bahria Town</span></div>
+          </div>
+        </div>
+
+        <!-- Admin Offers & Deals -->
+        <div id="ad-offers" class="ad-page hidden page-enter flex flex-col gap-gutter-lg">
+          <h1 class="font-headline text-headline-xl text-cream-gold uppercase">Offers &amp; Deals</h1>
+          <div class="bg-surface text-on-surface rounded-xl p-gutter-lg shadow-xl flex items-center justify-between">
+            <div><p class="font-title text-title-lg text-secondary">Zinger Deal No:1</p><p class="font-body text-body-md text-outline">Zinger Burger + Fries + Next Coke · Rs. 550</p></div>
+            <span class="px-3 py-1 rounded-full bg-success text-on-success font-label text-label-sm">Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER (Customer) -->
+  <footer id="customer-footer" class="bg-chocolate-dark text-on-chocolate-dark pt-gutter-lg pb-24 border-t border-outline/30">
+    <div class="max-w-7xl mx-auto px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0EUfO6teil5bltQrvznHg-WHw2YY7x6cD-VLrEqWx7UoC9eG-KS3kVTYx7LnCZFI7W4z_HUlnRY4jlJzUF7R_dGq9eIGvVaj9pBRDbajCGMxIiBhCzY1nk866zcm5ss4FA1L2JuSEgo3udBX4g2MGdtmGo00qr4TfH0Pul0JIYyOvnA69G44ijQXk4Y-ga0JmJoZF5p10N389EKFlVraRt-zw2XTcMEqRvHluZCu8Thud1-Q" width="40" height="40" loading="lazy" decoding="async" alt="Logo" class="w-10 h-10 rounded-full bg-secondary" data-stitch-original-src="01bf62bf508c01aa===../../images/opt/brand-logo.webp">
+        <div class="flex flex-col">
+          <p class="font-body text-body-md text-surface-container-high">Shop 09, AA Block Mkt, Canal Gardens, Lahore · Free Home Delivery in Canal Gardens</p>
+          <p class="font-body text-label-sm text-surface-container-high/80">Delivery charges apply for other areas.</p>
+          <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" class="font-body text-body-md text-cream-gold hover:text-primary transition-colors">flavorist.pk@gmail.com</a>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-md">
+        <div class="flex items-center gap-2">
+          <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.48c.27-.3.6-.37.8-.37h.58c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z"></path></svg>
+          </a>
+          <a href="https://www.youtube.com/@Flavorist_Foods" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.2 31.2 0 0 0 0 12a31.2 31.2 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.2 31.2 0 0 0 24 12a31.2 31.2 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"></path></svg>
+          </a>
+          <a href="[PASTE FACEBOOK LINK HERE]" data-url="[PASTE FACEBOOK LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Facebook — [PASTE FACEBOOK LINK HERE]" title="Facebook: [PASTE FACEBOOK LINK HERE]" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z"></path></svg>
+          </a>
+          <a href="[PASTE INSTAGRAM LINK HERE]" data-url="[PASTE INSTAGRAM LINK HERE]" target="_blank" rel="noopener noreferrer" aria-label="Instagram — [PASTE INSTAGRAM LINK HERE]" title="Instagram: [PASTE INSTAGRAM LINK HERE]" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.4 5.6 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.6 18.4 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg>
+          </a>
+          <a href="mailto:flavorist.pk@gmail.com" target="_blank" rel="noopener noreferrer" aria-label="Email flavorist.pk@gmail.com" title="Email" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"></path></svg>
+          </a>
+          <a href="https://maps.app.goo.gl/fKh1mAsjrfSjhNSS7" target="_blank" rel="noopener noreferrer" aria-label="Google Maps Location" title="Google Maps" class="w-9 h-9 rounded-full bg-secondary text-cream-gold flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"></path></svg>
+          </a>
+        </div>
+        <a href="tel:03020207999" class="font-label text-label-lg text-cream-gold tabular-nums hover:text-primary transition-colors">0302 0207999</a>
+        <a href="tel:03002027026" class="font-label text-label-lg text-cream-gold tabular-nums hover:text-primary transition-colors">0300 2027026</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Loading Spinner Overlay (before Order Confirmation) -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-chocolate-dark/85 flex flex-col items-center justify-center gap-gutter-md">
+    <div class="w-14 h-14 rounded-full border-4 border-cream-gold border-t-primary animate-spin"></div>
+    <p class="font-headline text-headline-md text-cream-gold uppercase">Confirming your order...</p>
+  </div>
+
+  <!-- Admin Delete Confirmation Modal (Animated Pop) -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-chocolate-dark/80 flex items-center justify-center p-4">
+    <div class="modal-pop bg-surface text-on-surface rounded-xl p-gutter-xl max-w-sm w-full shadow-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md text-secondary uppercase">Delete Menu Item?</h2>
+      <p id="delete-modal-text" class="font-body text-body-md text-outline">Are you sure you want to remove this item?</p>
+      <div class="flex justify-end gap-gutter-sm">
+        <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 rounded-full bg-surface-container text-secondary font-label text-label-sm">Cancel</button>
+        <button type="button" onclick="closeDeleteModal(); showToast(&#39;Item deleted&#39;)" class="px-4 py-2 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Add/Edit Menu Item Modal -->
+  <div id="add-menu-modal" class="hidden fixed inset-0 z-50 bg-chocolate-dark/80 flex items-center justify-center p-4">
+    <div class="modal-pop bg-surface text-on-surface rounded-xl p-gutter-xl max-w-md w-full shadow-lg flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-headline-md text-secondary uppercase">Add / Edit Menu Item</h2>
+      <input type="text" placeholder="Item Name" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2">
+      <select class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2"><option>Pizza</option><option>Burgers</option><option>Shawarma</option><option>Fried Items</option></select>
+      <input type="file" class="font-body text-body-md text-outline">
+      <textarea rows="2" placeholder="Description" class="rounded-lg border-outline-subtle bg-surface-container/50 px-3 py-2"></textarea>
+      <div class="grid grid-cols-3 gap-2">
+        <input type="number" placeholder="Small Rs." class="rounded-lg border-outline-subtle px-2 py-1.5">
+        <input type="number" placeholder="Med Rs." class="rounded-lg border-outline-subtle px-2 py-1.5">
+        <input type="number" placeholder="Large Rs." class="rounded-lg border-outline-subtle px-2 py-1.5">
+      </div>
+      <label class="flex items-center gap-2 font-body text-body-md"><input type="checkbox" checked class="rounded text-primary"> Available for order</label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="toggleAddMenuModal(false)" class="px-4 py-2 rounded-full bg-surface-container text-secondary font-label text-label-sm">Cancel</button>
+        <button type="button" onclick="toggleAddMenuModal(false); showToast(&#39;Menu item saved!&#39;)" class="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-sm">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="proto-toast" class="hidden fixed bottom-20 right-6 z-50 bg-chocolate-dark text-cream-gold border border-primary px-gutter-lg py-3 rounded-full shadow-lg font-label text-label-lg"></div>
+
+  <!-- Floating WhatsApp Button -->
+  <a href="https://wa.me/923020207999?text=Hi!%20Flavorist" target="_blank" rel="noopener noreferrer" aria-label="Chat with Flavorist on WhatsApp" title="WhatsApp Flavorist" class="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-success text-on-success shadow-lg flex items-center justify-center hover:scale-110 hover:bg-primary hover:text-on-primary transition-transform duration-200 ring-2 ring-cream-gold/40">
+    <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.96 1.38-.5.07-1.14.1-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.48c.27-.3.6-.37.8-.37h.58c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z"></path></svg>
+  </a>
+
+  <script data-stitch-original-script="05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||05bcbe210f5fffbe===../../images/opt/item_chicken_tikka_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||2100b26fa3d17d3b===../../images/opt/item_stuffed_crust_pizza.webp|||09d0356129b3a6d3===../../images/opt/item_malai_boti_pizza.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||6f9467d4530b7529===../../images/opt/item_zinger_cheese_burger.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||6f9467d4530b7529===../../images/opt/item_zinger_cheese_burger.webp|||2c39208aec792ddc===../../images/opt/item_zinger_burger.webp|||1bd10b9da637a8ad===../../images/opt/deal_zinger_combo.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp|||592ce4a41ebfa49d===../../images/opt/item_loaded_fries.webp|||1bd10b9da637a8ad===../../images/opt/deal_zinger_combo.webp|||022e110583017017===../../images/opt/item_chicken_cheese_shawarma.webp">
+    var catalog = [
+      // PIZZA — Classic / Regular (S: 500, M: 1000, L: 1400)
+      { name: 'Chicken Tikka', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 }, desc: 'Smoky chicken tikka chunks with mozzarella cheese.' },
+      { name: 'Chicken Fajita', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 }, desc: 'Spiced fajita chicken, bell peppers, and onions.' },
+      { name: 'Chicken Supreme', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 }, desc: 'Loaded chicken, olives, capsicum, and rich cheese.' },
+      { name: 'Veggie Lover', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0', prices: { S: 500, M: 1000, L: 1400 }, desc: 'Fresh garden vegetables over signature pizza sauce.' },
+      { name: 'Cheese Lover', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { S: 500, M: 1000, L: 1400 }, desc: 'Extra mozzarella and cheddar blend baked golden.' },
+      // PIZZA — Special & Stuffed Crust
+      { name: 'Malai Boti', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { S: 600, M: 1100, L: 1500 }, desc: 'Creamy malai boti chunks with bubbling mozzarella.' },
+      { name: 'Seekh Killer Kabab', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1100, L: 1500 }, desc: 'Seekh kabab topping with spiced sauce and mozzarella.' },
+      { name: 'Crown Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 }, desc: 'Signature crown crust packed with savory bites and cheese.' },
+      { name: 'Cheese Stuffed Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 }, desc: 'Golden crust stuffed with melted mozzarella cheese.' },
+      { name: 'Kabab Stuffed Crust', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U', prices: { M: 1200, L: 1600 }, desc: 'Flavorful kabab stuffed inside a crispy crust.' },
+      { name: 'Flavorist Special', cat: 'pizza', img: 'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU', prices: { M: 1200, L: 1600 }, desc: 'House special loaded pizza with signature sauces.' },
+      // BURGERS
+      { name: 'Zinger Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 370 }, desc: 'Crispy golden chicken fillet with lettuce and mayo.' },
+      { name: 'Zinger Cheese Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8', prices: { base: 450 }, desc: 'Crispy zinger fillet topped with melted cheese.' },
+      { name: 'Patty Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 300 }, desc: 'Classic tender chicken patty in a toasted bun.' },
+      { name: 'Beef Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8', prices: { base: 500 }, desc: 'Juicy grilled beef patty with house sauce.' },
+      { name: 'Shami Burger', cat: 'burgers', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98', prices: { base: 250 }, desc: 'Traditional spiced shami kabab burger.' },
+      { name: 'Zinger Deal No:1', cat: 'burgers', isDeal: true, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw', prices: { base: 550 }, desc: 'Zinger Burger + Fries + Next Coke.', included: ['Zinger Burger', 'Fries', 'Next Coke'] },
+      // SHAWARMA
+      { name: 'Chicken Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 270 }, desc: 'Spiced grilled chicken wrapped in warm pita.' },
+      { name: 'Chicken Cheese Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 350 }, desc: 'Grilled chicken shawarma with melted cheese.' },
+      { name: 'Chicken Paratha Roll', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 350 }, desc: 'Flaky paratha rolled with smoky chicken and sauce.' },
+      { name: 'Zinger Shawarma', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 350 }, desc: 'Crispy zinger strips wrapped in warm shawarma bread.' },
+      { name: 'Shawarma Platter', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 550 }, desc: 'Generous platter with chicken, pita, salad, and dips.' },
+      { name: 'Chicken Wrap', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 400 }, desc: 'Toasted tortilla wrap filled with seasoned chicken.' },
+      { name: 'Chicken Cheese Wrap', cat: 'shawarma', img: '../../images/opt/item_paratha_roll.webp', prices: { base: 470 }, desc: 'Toasted tortilla wrap with chicken and melted cheese.' },
+      { name: 'Chicken Tikka Sandwich', cat: 'shawarma', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb', prices: { base: 450 }, desc: 'Grilled chicken tikka sandwich served hot.' },
+      // FRIED ITEMS
+      { name: 'Plain/Masala Fries', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { base: 150 }, desc: 'Crispy golden fries, plain or masala dusted.' },
+      { name: 'Loaded Fries', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { S: 400, L: 550 }, desc: 'Crispy fries topped with cheese sauce and chicken.' },
+      { name: 'Nuggets 5pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 300 }, desc: '5 golden crispy chicken nuggets served with dip.' },
+      { name: 'Fried Wings 5pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 400 }, desc: '5 crunchy spiced fried wings served with dip.' },
+      { name: 'Fried Chicken 2pcs with Dip', cat: 'fried', img: '../../images/opt/item_fried_wings.webp', prices: { base: 450 }, desc: '2 pieces of crispy fried chicken served with dip.' },
+      { name: 'Garlic Mayo / Thousand Dip', cat: 'fried', img: 'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ', prices: { base: 50 }, desc: 'Signature Garlic Mayo or Thousand Island dipping sauce.' }
+    ];
+
+    var cart = [
+      { name: 'Zinger Deal No:1', size: '', extras: [], price: 550, qty: 1, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw' },
+      { name: 'Chicken Cheese Shawarma', size: '', extras: [], price: 350, qty: 1, img: 'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb' }
+    ];
+    var promoApplied = false;
+    var activeProduct = catalog[5];
+    var pdSize = 'S';
+    var pdQty = 1;
+
+    function hydrateLazyImages() {
+      var imgs = document.querySelectorAll('.img-lazy');
+      for (var i = 0; i < imgs.length; i++) {
+        if (imgs[i].complete && imgs[i].naturalWidth > 0) {
+          imgs[i].classList.add('is-loaded');
+        }
+      }
+    }
+
+    function loadDeferredHeroSlides() {
+      var deferred = document.querySelectorAll('.hero-deferred[data-src]');
+      for (var i = 0; i < deferred.length; i++) {
+        deferred[i].src = deferred[i].getAttribute('data-src');
+        deferred[i].removeAttribute('data-src');
+      }
+    }
+
+    function goPage(page, subcat) {
+      document.getElementById('admin-shell').classList.add('hidden');
+      document.getElementById('customer-header').classList.remove('hidden');
+      document.getElementById('customer-main').classList.remove('hidden');
+      document.getElementById('customer-footer').classList.remove('hidden');
+
+      var pages = document.querySelectorAll('.proto-page');
+      for (var i = 0; i < pages.length; i++) pages[i].classList.add('hidden');
+      var target = document.getElementById('page-' + page);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+      var navBtns = document.querySelectorAll('[data-nav]');
+      for (var j = 0; j < navBtns.length; j++) {
+        var isMatch = navBtns[j].getAttribute('data-nav') === (subcat || page);
+        navBtns[j].classList.toggle('active-nav', isMatch);
+        navBtns[j].classList.toggle('text-cream-gold', isMatch);
+      }
+      if (page === 'menu') filterMenu(subcat || 'all');
+      if (page === 'cart') renderCart();
+      if (page === 'checkout') updateCheckoutTotal();
+      hydrateLazyImages();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getDisplayPrice(item) {
+      if (item.prices.base !== undefined) return 'Rs. ' + item.prices.base;
+      var first = item.prices.S || item.prices.M || item.prices.L;
+      return 'From Rs. ' + first;
+    }
+
+    function filterMenu(cat) {
+      var btns = document.querySelectorAll('.mcat-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var active = btns[i].getAttribute('data-mcat') === cat;
+        btns[i].classList.toggle('bg-primary', active);
+        btns[i].classList.toggle('text-on-primary', active);
+        btns[i].classList.toggle('bg-chocolate-dark', !active);
+        btns[i].classList.toggle('text-on-secondary', !active);
+      }
+      var grid = document.getElementById('menu-grid');
+      var items = cat === 'all' ? catalog : catalog.filter(function (x) { return x.cat === cat; });
+      grid.innerHTML = items.map(function (item) {
+        var priceLabel = getDisplayPrice(item);
+        var hasSizes = item.prices.base === undefined;
+        var ctaLabel = item.isDeal ? 'View Deal →' : hasSizes ? 'Select Size →' : 'Select →';
+        return '<article onclick="openProduct(\'' + item.name + '\')" class="card-proto cursor-pointer bg-surface text-on-surface rounded-xl overflow-hidden shadow-lg flex flex-col justify-between">' +
+          '<div class="aspect-[4/3] overflow-hidden img-skeleton"><img src="' + item.img + '" width="480" height="358" loading="lazy" decoding="async" onload="this.classList.add(\'is-loaded\')" alt="' + item.name + '" class="card-zoom img-lazy w-full h-full object-cover" /></div>' +
+          '<div class="p-gutter-md flex flex-col gap-2"><h3 class="font-headline text-headline-md text-secondary uppercase">' + item.name + '</h3>' +
+          '<p class="font-body text-body-md text-outline">' + item.desc + '</p>' +
+          '<div class="flex items-center justify-between pt-2"><span class="font-title text-title-lg text-secondary tabular-nums">' + priceLabel + '</span>' +
+          '<span class="bg-primary text-on-primary font-label text-label-sm px-4 py-1.5 rounded-full">' + ctaLabel + '</span></div></div></article>';
+      }).join('');
+      hydrateLazyImages();
+    }
+
+    function openProduct(name) {
+      var found = catalog.find(function (x) { return x.name === name; }) || catalog[0];
+      activeProduct = found;
+      pdQty = 1;
+      document.getElementById('pd-title').textContent = found.name;
+      document.getElementById('pd-desc').textContent = found.desc;
+      var mainImg = document.getElementById('pd-main-img');
+      mainImg.classList.remove('is-loaded');
+      mainImg.src = found.img;
+      document.getElementById('pd-qty').textContent = '1';
+      var checks = document.querySelectorAll('.pd-extra');
+      for (var i = 0; i < checks.length; i++) checks[i].checked = false;
+
+      var isPizza = found.cat === 'pizza';
+      var isDeal = !!found.isDeal;
+      var hasSizes = found.prices.base === undefined;
+      document.getElementById('pd-thumbs').classList.toggle('hidden', !isPizza);
+      document.getElementById('pd-size-wrap').classList.toggle('hidden', !hasSizes);
+      document.getElementById('pd-extras-wrap').classList.toggle('hidden', isDeal || found.name === 'Garlic Mayo / Thousand Dip');
+
+      if (hasSizes) {
+        ['S', 'M', 'L'].forEach(function (k) {
+          document.getElementById('pd-size-' + k).classList.toggle('hidden', found.prices[k] === undefined);
+        });
+        pdSize = found.prices.S !== undefined ? 'S' : 'M';
+      } else {
+        pdSize = 'base';
+      }
+
+      var incWrap = document.getElementById('pd-included-wrap');
+      incWrap.classList.toggle('hidden', !isDeal);
+      if (isDeal && found.included) {
+        document.getElementById('pd-included-list').innerHTML = found.included.map(function (line) {
+          return '<li>' + line + '</li>';
+        }).join('');
+      }
+
+      setPdSize(pdSize);
+      goPage('product');
+    }
+
+    function setPdThumb(src) {
+      var mainImg = document.getElementById('pd-main-img');
+      mainImg.classList.remove('is-loaded');
+      mainImg.src = src;
+      hydrateLazyImages();
+    }
+    function setPdSize(s) {
+      pdSize = s;
+      ['S', 'M', 'L'].forEach(function (k) {
+        var b = document.getElementById('pd-size-' + k);
+        b.classList.toggle('bg-primary', k === s);
+        b.classList.toggle('text-on-primary', k === s);
+        b.classList.toggle('text-secondary', k !== s);
+      });
+      updatePdTotal();
+    }
+    function stepPdQty(d) {
+      pdQty = Math.max(1, pdQty + d);
+      document.getElementById('pd-qty').textContent = String(pdQty);
+      updatePdTotal();
+    }
+    function updatePdTotal() {
+      var base = activeProduct.prices.base !== undefined ? activeProduct.prices.base : activeProduct.prices[pdSize];
+      var extras = 0;
+      if (!activeProduct.isDeal && activeProduct.name !== 'Garlic Mayo / Thousand Dip') {
+        var checks = document.querySelectorAll('.pd-extra:checked');
+        for (var i = 0; i < checks.length; i++) extras += Number(checks[i].getAttribute('data-price'));
+      }
+      var unit = base + extras;
+      document.getElementById('pd-unit-price').textContent = 'Rs. ' + unit;
+      document.getElementById('pd-add-label').textContent = 'Add to Cart · Rs. ' + (unit * pdQty);
+    }
+    function addPdToCart() {
+      var extras = [];
+      var extraCost = 0;
+      if (!activeProduct.isDeal && activeProduct.name !== 'Garlic Mayo / Thousand Dip') {
+        var checks = document.querySelectorAll('.pd-extra:checked');
+        for (var i = 0; i < checks.length; i++) {
+          extras.push(checks[i].getAttribute('data-name'));
+          extraCost += Number(checks[i].getAttribute('data-price'));
+        }
+      }
+      var hasSizes = activeProduct.prices.base === undefined;
+      var basePrice = hasSizes ? activeProduct.prices[pdSize] : activeProduct.prices.base;
+      var sizeText = hasSizes ? (pdSize === 'S' ? 'Small' : pdSize === 'M' ? 'Medium' : 'Large') : '';
+      cart.push({ name: activeProduct.name, size: sizeText, extras: extras, price: basePrice + extraCost, qty: pdQty, img: activeProduct.img });
+      updateCartBadge();
+      var lbl = document.getElementById('pd-add-label');
+      lbl.textContent = '✓ Added to Cart!';
+      setTimeout(function () { updatePdTotal(); }, 1000);
+    }
+    function updateCartBadge() {
+      var count = cart.reduce(function (a, b) { return a + b.qty; }, 0);
+      var b = document.getElementById('nav-cart-badge');
+      b.textContent = String(count);
+      b.classList.remove('badge-bounce');
+      void b.offsetWidth;
+      b.classList.add('badge-bounce');
+    }
+    function renderCart() {
+      var list = document.getElementById('cart-items-list');
+      list.innerHTML = cart.map(function (c, i) {
+        var sizeLabel = c.size ? ' (' + c.size + ')' : '';
+        return '<div class="py-4 flex items-center justify-between gap-4">' +
+          '<div class="flex items-center gap-3"><img src="' + c.img + '" width="64" height="64" loading="lazy" decoding="async" alt="' + c.name + '" class="w-16 h-16 rounded-lg object-cover img-skeleton" />' +
+          '<div><p class="font-title text-title-md text-secondary">' + c.name + sizeLabel + '</p>' +
+          '<p class="font-body text-body-md text-outline">' + (c.extras.length ? c.extras.join(', ') : 'Standard') + ' · Rs. ' + c.price + '</p></div></div>' +
+          '<div class="flex items-center gap-3">' +
+          '<div class="inline-flex items-center gap-2 bg-surface-container rounded-full px-2 py-1">' +
+          '<button type="button" onclick="chgCart(' + i + ',-1)" class="w-7 h-7 rounded-full bg-surface text-secondary">-</button>' +
+          '<span class="font-title tabular-nums">' + c.qty + '</span>' +
+          '<button type="button" onclick="chgCart(' + i + ',1)" class="w-7 h-7 rounded-full bg-surface text-secondary">+</button></div>' +
+          '<button type="button" onclick="rmCart(' + i + ')" class="text-fire-red font-label text-label-sm">Remove</button></div></div>';
+      }).join('');
+      var sub = cart.reduce(function (a, b) { return a + b.price * b.qty; }, 0);
+      var disc = promoApplied ? Math.round(sub * 0.1) : 0;
+      var total = sub - disc;
+      document.getElementById('cart-sub').textContent = 'Rs. ' + sub;
+      document.getElementById('cart-discount-row').classList.toggle('hidden', !promoApplied);
+      document.getElementById('cart-discount').textContent = '-Rs. ' + disc;
+      document.getElementById('cart-total').textContent = 'Rs. ' + total;
+      updateCartBadge();
+    }
+    function chgCart(i, d) { cart[i].qty = Math.max(1, cart[i].qty + d); renderCart(); }
+    function rmCart(i) { cart.splice(i, 1); renderCart(); }
+    function applyPromo() {
+      promoApplied = true;
+      var msg = document.getElementById('promo-msg');
+      msg.textContent = 'Promo FLAVOR10 applied (10% off)!';
+      msg.classList.remove('hidden');
+      renderCart();
+    }
+    function updateCheckoutTotal() {
+      var sub = cart.reduce(function (a, b) { return a + b.price * b.qty; }, 0);
+      var disc = promoApplied ? Math.round(sub * 0.1) : 0;
+      document.getElementById('chk-total').textContent = 'Rs. ' + (sub - disc);
+      var areaEl = document.getElementById('chk-area');
+      var feeEl = document.getElementById('chk-delivery-fee');
+      if (areaEl && feeEl) {
+        var isCG = areaEl.value === 'Canal Gardens';
+        feeEl.textContent = isCG ? 'FREE' : 'Charges apply (confirmed at order)';
+        feeEl.className = isCG ? 'text-success font-label' : 'text-secondary font-label';
+      }
+    }
+    function setChkMode(m) {
+      var d = m === 'delivery';
+      document.getElementById('chk-del').classList.toggle('bg-primary', d);
+      document.getElementById('chk-del').classList.toggle('text-on-primary', d);
+      document.getElementById('chk-pick').classList.toggle('bg-primary', !d);
+      document.getElementById('chk-pick').classList.toggle('text-on-primary', !d);
+      document.getElementById('chk-addr').classList.toggle('hidden', !d);
+    }
+    function selectPay(el) {
+      var opts = document.querySelectorAll('.pay-opt');
+      for (var i = 0; i < opts.length; i++) {
+        opts[i].classList.remove('border-2', 'border-primary', 'bg-surface-container');
+        opts[i].classList.add('border', 'border-outline-subtle', 'bg-surface');
+      }
+      el.classList.add('border-2', 'border-primary', 'bg-surface-container');
+    }
+    function placeOrder() {
+      var ov = document.getElementById('loading-overlay');
+      ov.classList.remove('hidden');
+      setTimeout(function () {
+        ov.classList.add('hidden');
+        goPage('confirmation');
+      }, 900);
+    }
+
+    // Admin Flow
+    function renderAdminMenu() {
+      var box = document.getElementById('admin-menu-list');
+      if (!box) return;
+      var catNames = { pizza: 'Pizza', burgers: 'Burgers', shawarma: 'Shawarma', fried: 'Fried Items' };
+      box.innerHTML = catalog.map(function (item) {
+        var pText = item.prices.base !== undefined
+          ? 'Rs. ' + item.prices.base
+          : ['S', 'M', 'L'].filter(function (k) { return item.prices[k] !== undefined; }).map(function (k) { return k + ' Rs. ' + item.prices[k]; }).join(' / ');
+        return '<div class="p-4 flex items-center justify-between hover:bg-surface-container/50 transition-colors">' +
+          '<div><p class="font-title text-title-md text-secondary">' + item.name + '</p>' +
+          '<p class="font-body text-body-md text-outline">' + catNames[item.cat] + ' · ' + pText + ' · Available</p></div>' +
+          '<div class="flex gap-2">' +
+          '<button type="button" onclick="toggleAddMenuModal(true)" class="px-3 py-1.5 rounded-full bg-surface-container text-secondary font-label text-label-sm">Edit</button>' +
+          '<button type="button" onclick="openDeleteModal(\'' + item.name + '\')" class="px-3 py-1.5 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm">Delete</button>' +
+          '</div></div>';
+      }).join('');
+    }
+    function enterAdminLogin() {
+      document.getElementById('customer-header').classList.add('hidden');
+      document.getElementById('customer-main').classList.add('hidden');
+      document.getElementById('customer-footer').classList.add('hidden');
+      document.getElementById('admin-shell').classList.remove('hidden');
+      document.getElementById('admin-login-view').classList.remove('hidden');
+      document.getElementById('admin-workspace').classList.add('hidden');
+    }
+    function enterAdminDashboard() {
+      document.getElementById('admin-login-view').classList.add('hidden');
+      document.getElementById('admin-workspace').classList.remove('hidden');
+      renderAdminMenu();
+      goAdmin('dashboard');
+    }
+    function logoutAdmin() {
+      document.getElementById('admin-workspace').classList.add('hidden');
+      document.getElementById('admin-login-view').classList.remove('hidden');
+    }
+    function exitAdminToCustomer() { goPage('home'); }
+    function goAdmin(p) {
+      var pages = document.querySelectorAll('.ad-page');
+      for (var i = 0; i < pages.length; i++) pages[i].classList.add('hidden');
+      document.getElementById('ad-' + p).classList.remove('hidden');
+      if (p === 'menu') renderAdminMenu();
+      var btns = document.querySelectorAll('.anav-btn');
+      for (var j = 0; j < btns.length; j++) {
+        var active = btns[j].getAttribute('data-anav') === p;
+        btns[j].classList.toggle('bg-primary', active);
+        btns[j].classList.toggle('text-on-primary', active);
+      }
+    }
+    var aStates = ['New', 'Preparing', 'Delivered', 'Cancelled'];
+    var aIdx = { '1048': 0, '1047': 1 };
+    function cycleAdminOrder(id) {
+      aIdx[id] = (aIdx[id] + 1) % 4;
+      document.getElementById('astatus-' + id).textContent = aStates[aIdx[id]];
+    }
+    function openAdminOrder(id, cust, tot) {
+      var box = document.getElementById('admin-order-detail');
+      box.classList.remove('hidden');
+      document.getElementById('aod-title').textContent = 'Order ' + id + ' · ' + cust;
+      document.getElementById('aod-body').textContent = 'Total: ' + tot + ' · Address: AA Block, Canal Gardens, Lahore · Payment: Cash on Delivery';
+    }
+    function openDeleteModal(name) {
+      document.getElementById('delete-modal-text').textContent = 'Delete "' + name + '" from the Flavorist menu?';
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    function closeDeleteModal() { document.getElementById('delete-modal').classList.add('hidden'); }
+    function toggleAddMenuModal(show) { document.getElementById('add-menu-modal').classList.toggle('hidden', !show); }
+    function showToast(msg) {
+      var t = document.getElementById('proto-toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(function () { t.classList.add('hidden'); }, 2200);
+    }
+
+    // Sliders & Carousels
+    var heroIdx = 0;
+    function setHero(idx) {
+      loadDeferredHeroSlides();
+      heroIdx = (idx + 3) % 3;
+      document.getElementById('hero-track').style.transform = 'translateX(-' + (heroIdx * 100) + '%)';
+      var dots = document.querySelectorAll('.hero-dot');
+      for (var i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('bg-primary', i === heroIdx);
+        dots[i].classList.toggle('bg-surface/60', i !== heroIdx);
+      }
+    }
+    function moveHero(d) { setHero(heroIdx + d); }
+    setInterval(function () { setHero(heroIdx + 1); }, 4000);
+
+    function scrollSlider(id, px) {
+      var el = document.getElementById(id);
+      if (el) el.scrollBy({ left: px, behavior: 'smooth' });
+    }
+
+    var reviews = [
+      { q: '"Zinger Deal No:1 is unbeatable for Rs. 550. Crispy chicken and hot fries arrived right on time in AA Block."', a: 'Hamza Tariq · Canal Gardens' },
+      { q: '"The Kabab Stuffed Crust is loaded with cheese and flavor. Our go-to family dinner spot every weekend."', a: 'Ayesha Siddiqui · Bahria Town' },
+      { q: '"Chicken Cheese Shawarma and Loaded Fries never miss. Super friendly staff and Free Home Delivery in Canal Gardens."', a: 'Bilal Mahmood · AA Block' }
+    ];
+    var revIdx = 0;
+    setInterval(function () {
+      revIdx = (revIdx + 1) % reviews.length;
+      document.getElementById('review-quote').textContent = reviews[revIdx].q;
+      document.getElementById('review-author').textContent = reviews[revIdx].a;
+    }, 4500);
+
+    // Scroll reveal & deferred slide hydration
+    if ('IntersectionObserver' in window) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-visible'); });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal-section').forEach(function (s) { obs.observe(s); });
+    }
+    window.addEventListener('load', function () {
+      loadDeferredHeroSlides();
+      hydrateLazyImages();
+    });
+    renderAdminMenu();
+    hydrateLazyImages();
+  </script>
+
+
+</body></html>
