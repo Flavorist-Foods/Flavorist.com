@@ -28,9 +28,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [revIdx, setRevIdx] = useState(0);
   const popularSliderRef = useRef<HTMLDivElement>(null);
 
-  const heroSlides = HERO_SLIDES.map((slide, idx) =>
-    idx === 0 && settings.heroBannerUrl ? { ...slide, src: settings.heroBannerUrl } : slide
-  );
+  const heroSlides = HERO_SLIDES.map((slide, idx) => {
+    const matched = catalog.find((item) => item.name === slide.itemName);
+    const src =
+      idx === 0 && settings.heroBannerUrl
+        ? settings.heroBannerUrl
+        : matched?.img || slide.src;
+    return { ...slide, src };
+  });
 
   useEffect(() => {
     const heroTimer = window.setInterval(() => {

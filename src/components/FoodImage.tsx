@@ -28,6 +28,7 @@ export const FoodImage: React.FC<FoodImageProps> = ({
   onLoadComplete,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [inView, setInView] = useState(eager);
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
@@ -36,6 +37,14 @@ export const FoodImage: React.FC<FoodImageProps> = ({
     setLoaded(false);
     setErrored(false);
   }, [src]);
+
+  useEffect(() => {
+    const imgEl = imgRef.current;
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      setLoaded(true);
+      onLoadComplete?.();
+    }
+  }, [src, inView, deferred, onLoadComplete]);
 
   useEffect(() => {
     if (eager) {
@@ -94,6 +103,7 @@ export const FoodImage: React.FC<FoodImageProps> = ({
       )}
       {shouldRenderImg && (
         <img
+          ref={imgRef}
           src={src}
           alt={alt}
           width={width}

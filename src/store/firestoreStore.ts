@@ -4,7 +4,9 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -170,22 +172,183 @@ export interface StoreSnapshotPayload {
   hasSeededSettings: boolean;
 }
 
+const STORE_CACHE_KEY = 'flavorist_storefront_snapshot_v1';
+
+function mapCategoryDoc(id: string, data: Record<string, unknown>): CategoryRecord {
+  return {
+    id: String(data.id || id),
+    name: String(data.name || ''),
+    sortOrder: Number(data.sortOrder ?? 0),
+  };
+}
+
+function mapProductDoc(id: string, data: Record<string, unknown>): CatalogItem {
+  const status = (data.status || 'available') as ProductStatus;
+  return {
+    id: String(data.id || id),
+    name: String(data.name || ''),
+    cat: String(data.cat || ''),
+    img: normalizeStoreImageUrl(String(data.img || '')),
+    prices: (data.prices || { base: 0 }) as ProductPrices,
+    desc: String(data.desc || ''),
+    status,
+    available: status === 'available',
+    isDeal: Boolean(data.isDeal),
+    included: Array.isArray(data.included) ? data.included.map(String) : [],
+    startDate: data.startDate ? String(data.startDate) : undefined,
+    endDate: data.endDate ? String(data.endDate) : undefined,
+    sortOrder: Number(data.sortOrder ?? 0),
+  };
+}
+
+function mapSettingsDoc(data: Record<string, unknown> | null | undefined): SiteSettings {
+  if (!data) return DEFAULT_SETTINGS;
+  return {
+    phone1: String(data.phone1 ?? DEFAULT_SETTINGS.phone1),
+    phone2: String(data.phone2 ?? DEFAULT_SETTINGS.phone2),
+    whatsapp: String(data.whatsapp ?? DEFAULT_SETTINGS.whatsapp),
+    address: String(data.address ?? DEFAULT_SETTINGS.address),
+    openingHours: String(data.openingHours ?? DEFAULT_SETTINGS.openingHours),
+    logoUrl: normalizeStoreImageUrl(String(data.logoUrl ?? DEFAULT_SETTINGS.logoUrl)),
+    heroBannerUrl: normalizeStoreImageUrl(
+      String(data.heroBannerUrl ?? DEFAULT_SETTINGS.heroBannerUrl)
+    ),
+    freeDelivery: Boolean(data.freeDelivery ?? DEFAULT_SETTINGS.freeDelivery),
+  };
+}
+
+export function readCachedStoreSnapshot(): StoreSnapshotPayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STORE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoreSnapshotPayload>;
+    if (
+      !Array.isArray(parsed.categories) ||
+      !Array.isArray(parsed.products) ||
+      !parsed.settings
+    ) {
+      return null;
+    }
+    return {
+      categories: parsed.categories.map((c) => ({
+        id: String(c.id || ''),
+        name: String(c.name || ''),
+        sortOrder: Number(c.sortOrder ?? 0),
+      })),
+      products: parsed.products.map((p) => ({
+        ...p,
+        img: normalizeStoreImageUrl(String(p.img || '')),
+      })),
+      settings: mapSettingsDoc(parsed.settings as unknown as Record<string, unknown>),
+      hasSeededSettings: Boolean(parsed.hasSeededSettings),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedStoreSnapshot(snapshot: StoreSnapshotPayload): void {
+  if (typeof window === 'undefined') return;
+  try {
+    // Always clear previous snapshot first so quota failures never leave stale content behind
+    window.localStorage.removeItem(STORE_CACHE_KEY);
+    window.localStorage.setItem(STORE_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota / private mode restrictions safely
+  }
+}
+
+export async function fetchFreshStorefrontFromServer(): Promise<StoreSnapshotPayload> {
+  const catQuery = query(collection(db, 'categories'), orderBy('sortOrder', 'asc'));
+  const prodQuery = query(collection(db, 'products'), orderBy('sortOrder', 'asc'));
+  const settingsRef = doc(db, 'settings', 'main');
+
+  let catSnap;
+  let prodSnap;
+  let settingsSnap;
+  try {
+    [catSnap, prodSnap, settingsSnap] = await Promise.all([
+      getDocsFromServer(catQuery),
+      getDocsFromServer(prodQuery),
+      getDocFromServer(settingsRef),
+    ]);
+  } catch {
+    [catSnap, prodSnap, settingsSnap] = await Promise.all([
+      getDocs(catQuery),
+      getDocs(prodQuery),
+      getDoc(settingsRef),
+    ]);
+  }
+
+  const hasSeededSettings = settingsSnap.exists();
+  const isDatabaseEmpty = !hasSeededSettings && catSnap.empty && prodSnap.empty;
+
+  const snapshot: StoreSnapshotPayload = isDatabaseEmpty
+    ? {
+        categories: INITIAL_CATEGORIES,
+        products: INITIAL_CATALOG,
+        settings: DEFAULT_SETTINGS,
+        hasSeededSettings: false,
+      }
+    : {
+        categories: catSnap.docs.map((d) => mapCategoryDoc(d.id, d.data())),
+        products: prodSnap.docs.map((d) => mapProductDoc(d.id, d.data())),
+        settings: hasSeededSettings
+          ? mapSettingsDoc(settingsSnap.data())
+          : DEFAULT_SETTINGS,
+        hasSeededSettings,
+      };
+
+  if (!isDatabaseEmpty) {
+    writeCachedStoreSnapshot(snapshot);
+  }
+  return snapshot;
+}
+
 export function subscribeStorefront(
   onUpdate: (partial: Partial<StoreSnapshotPayload>) => void,
   onPermissionOrFetchError?: (err: unknown) => void
 ): Unsubscribe {
+  const state: {
+    categories: CategoryRecord[] | null;
+    products: CatalogItem[] | null;
+    settings: SiteSettings | null;
+    hasSeededSettings: boolean | null;
+  } = {
+    categories: null,
+    products: null,
+    settings: null,
+    hasSeededSettings: null,
+  };
+
+  const maybeCacheCompleteSnapshot = () => {
+    if (
+      state.categories !== null &&
+      state.products !== null &&
+      state.settings !== null &&
+      state.hasSeededSettings !== null &&
+      (state.hasSeededSettings || state.categories.length > 0 || state.products.length > 0)
+    ) {
+      writeCachedStoreSnapshot({
+        categories: state.categories,
+        products: state.products,
+        settings: state.settings,
+        hasSeededSettings: state.hasSeededSettings,
+      });
+    }
+  };
+
   const unsubCats = onSnapshot(
     query(collection(db, 'categories'), orderBy('sortOrder', 'asc')),
     (snap) => {
-      const cats: CategoryRecord[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: String(data.id || d.id),
-          name: String(data.name || ''),
-          sortOrder: Number(data.sortOrder ?? 0),
-        };
-      });
-      onUpdate({ categories: cats });
+      if (snap.metadata.fromCache && state.categories === null) return;
+      const cats = snap.docs.map((d) => mapCategoryDoc(d.id, d.data()));
+      state.categories = cats;
+      if (state.hasSeededSettings || cats.length > 0) {
+        onUpdate({ categories: cats });
+      }
+      maybeCacheCompleteSnapshot();
     },
     (error) => {
       try {
@@ -199,26 +362,13 @@ export function subscribeStorefront(
   const unsubProds = onSnapshot(
     query(collection(db, 'products'), orderBy('sortOrder', 'asc')),
     (snap) => {
-      const prods: CatalogItem[] = snap.docs.map((d) => {
-        const data = d.data();
-        const status = (data.status || 'available') as ProductStatus;
-        return {
-          id: String(data.id || d.id),
-          name: String(data.name || ''),
-          cat: String(data.cat || ''),
-          img: normalizeStoreImageUrl(String(data.img || '')),
-          prices: (data.prices || { base: 0 }) as ProductPrices,
-          desc: String(data.desc || ''),
-          status,
-          available: status === 'available',
-          isDeal: Boolean(data.isDeal),
-          included: Array.isArray(data.included) ? data.included.map(String) : [],
-          startDate: data.startDate ? String(data.startDate) : undefined,
-          endDate: data.endDate ? String(data.endDate) : undefined,
-          sortOrder: Number(data.sortOrder ?? 0),
-        };
-      });
-      onUpdate({ products: prods });
+      if (snap.metadata.fromCache && state.products === null) return;
+      const prods = snap.docs.map((d) => mapProductDoc(d.id, d.data()));
+      state.products = prods;
+      if (state.hasSeededSettings || prods.length > 0) {
+        onUpdate({ products: prods });
+      }
+      maybeCacheCompleteSnapshot();
     },
     (error) => {
       try {
@@ -232,26 +382,25 @@ export function subscribeStorefront(
   const unsubSettings = onSnapshot(
     doc(db, 'settings', 'main'),
     (snap) => {
+      if (snap.metadata.fromCache && state.settings === null) return;
       if (!snap.exists()) {
+        state.hasSeededSettings = false;
+        state.settings = DEFAULT_SETTINGS;
         onUpdate({ hasSeededSettings: false });
+        maybeCacheCompleteSnapshot();
         return;
       }
-      const data = snap.data();
-      onUpdate({
+      const nextSettings = mapSettingsDoc(snap.data());
+      state.hasSeededSettings = true;
+      state.settings = nextSettings;
+      const batchUpdate: Partial<StoreSnapshotPayload> = {
         hasSeededSettings: true,
-        settings: {
-          phone1: String(data.phone1 ?? DEFAULT_SETTINGS.phone1),
-          phone2: String(data.phone2 ?? DEFAULT_SETTINGS.phone2),
-          whatsapp: String(data.whatsapp ?? DEFAULT_SETTINGS.whatsapp),
-          address: String(data.address ?? DEFAULT_SETTINGS.address),
-          openingHours: String(data.openingHours ?? DEFAULT_SETTINGS.openingHours),
-          logoUrl: normalizeStoreImageUrl(String(data.logoUrl ?? DEFAULT_SETTINGS.logoUrl)),
-          heroBannerUrl: normalizeStoreImageUrl(
-            String(data.heroBannerUrl ?? DEFAULT_SETTINGS.heroBannerUrl)
-          ),
-          freeDelivery: Boolean(data.freeDelivery ?? DEFAULT_SETTINGS.freeDelivery),
-        },
-      });
+        settings: nextSettings,
+      };
+      if (state.categories !== null) batchUpdate.categories = state.categories;
+      if (state.products !== null) batchUpdate.products = state.products;
+      onUpdate(batchUpdate);
+      maybeCacheCompleteSnapshot();
     },
     (error) => {
       try {

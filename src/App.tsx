@@ -10,13 +10,18 @@ import {
 } from './types';
 import {
   DEFAULT_SETTINGS,
+  IMAGES,
   INITIAL_CART,
   INITIAL_CATALOG,
   INITIAL_CATEGORIES,
   formatWhatsAppUrl,
   isDealActiveNow,
 } from './store/catalog';
-import { subscribeStorefront } from './store/firestoreStore';
+import {
+  fetchFreshStorefrontFromServer,
+  readCachedStoreSnapshot,
+  subscribeStorefront,
+} from './store/firestoreStore';
 import { CustomerHeader } from './components/CustomerHeader';
 import { CustomerFooter } from './components/CustomerFooter';
 import { HomePage } from './components/HomePage';
@@ -39,17 +44,26 @@ function isAdminPath(): boolean {
 
 export default function App() {
   const [inAdminMode, setInAdminMode] = useState<boolean>(isAdminPath);
+  const [initialCache] = useState(() => readCachedStoreSnapshot());
 
   const [page, setPage] = useState<CustomerPage>('home');
   const [menuCategory, setMenuCategory] = useState<FilterCategory>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [categories, setCategories] = useState<CategoryRecord[]>(INITIAL_CATEGORIES);
-  const [catalog, setCatalog] = useState<CatalogItem[]>(INITIAL_CATALOG);
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
-  const [activeProduct, setActiveProduct] = useState<CatalogItem>(
-    INITIAL_CATALOG.find((x) => x.name === 'Malai Boti') ?? INITIAL_CATALOG[0]
+  const [categories, setCategories] = useState<CategoryRecord[]>(
+    () => initialCache?.categories ?? INITIAL_CATEGORIES
   );
+  const [catalog, setCatalog] = useState<CatalogItem[]>(
+    () => initialCache?.products ?? INITIAL_CATALOG
+  );
+  const [settings, setSettings] = useState<SiteSettings>(
+    () => initialCache?.settings ?? DEFAULT_SETTINGS
+  );
+  const [storeReady, setStoreReady] = useState<boolean>(() => Boolean(initialCache));
+  const [activeProduct, setActiveProduct] = useState<CatalogItem>(() => {
+    const source = initialCache?.products ?? INITIAL_CATALOG;
+    return source.find((x) => x.name === 'Malai Boti') ?? source[0];
+  });
 
   const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
   const [promoApplied, setPromoApplied] = useState(false);
@@ -66,26 +80,62 @@ export default function App() {
   }, []);
 
   const refreshStore = useCallback(async () => {
-    // Storefront stays synced live via Firestore onSnapshot subscriptions
+    try {
+      const fresh = await fetchFreshStorefrontFromServer();
+      setCategories(fresh.categories);
+      setCatalog(fresh.products);
+      setSettings(fresh.settings);
+      setStoreReady(true);
+    } catch {
+      // Live onSnapshot listener reconciles automatically
+    }
   }, []);
 
   useEffect(() => {
-    let hasSeededSettings = false;
+    let active = true;
+
+    const safetyTimer = window.setTimeout(() => {
+      if (active) setStoreReady(true);
+    }, 4000);
+
+    fetchFreshStorefrontFromServer()
+      .then((fresh) => {
+        if (!active) return;
+        setCategories(fresh.categories);
+        setCatalog(fresh.products);
+        setSettings(fresh.settings);
+        setStoreReady(true);
+      })
+      .catch(() => {
+        if (active) setStoreReady(true);
+      });
+
     const unsubscribe = subscribeStorefront((update) => {
-      if (typeof update.hasSeededSettings === 'boolean') {
-        hasSeededSettings = update.hasSeededSettings;
-      }
-      if (update.categories && (hasSeededSettings || update.categories.length > 0)) {
+      if (!active) return;
+      if (update.categories) {
         setCategories(update.categories);
       }
-      if (update.products && (hasSeededSettings || update.products.length > 0)) {
+      if (update.products) {
         setCatalog(update.products);
       }
       if (update.settings) {
         setSettings(update.settings);
       }
+      if (
+        update.categories ||
+        update.products ||
+        update.settings ||
+        update.hasSeededSettings !== undefined
+      ) {
+        setStoreReady(true);
+      }
     });
-    return unsubscribe;
+
+    return () => {
+      active = false;
+      window.clearTimeout(safetyTimer);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -259,6 +309,17 @@ export default function App() {
           onExitToStorefront={() => navigateCustomer('home')}
           onToast={showToast}
         />
+      ) : !storeReady ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-gutter-md bg-secondary text-on-secondary px-page-margin">
+          <img
+            src={IMAGES.brandLogo}
+            width={72}
+            height={72}
+            alt="Flavorist Logo"
+            className="w-18 h-18 object-contain"
+          />
+          <div className="w-10 h-10 rounded-full border-4 border-cream-gold/30 border-t-primary animate-spin" />
+        </div>
       ) : (
         <>
           <CustomerHeader
