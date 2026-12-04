@@ -30,8 +30,9 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
       activeNav === key ? 'active-nav text-cream-gold' : 'text-on-secondary hover:text-primary'
     }`;
 
-  const accountLabel = customerName
-    ? customerName.split(' ')[0].slice(0, 14)
+  const trimmedCustomerName = (customerName || '').trim();
+  const accountLabel = trimmedCustomerName
+    ? trimmedCustomerName.split(/\s+/)[0].slice(0, 14)
     : 'Login / Sign Up';
 
   return (

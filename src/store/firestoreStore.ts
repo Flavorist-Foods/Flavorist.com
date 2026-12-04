@@ -136,7 +136,12 @@ export async function checkAdminAccess(user: User): Promise<boolean> {
     return true;
   }
   try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
+    let snap;
+    try {
+      snap = await getDocFromServer(doc(db, 'admins', user.uid));
+    } catch {
+      snap = await getDoc(doc(db, 'admins', user.uid));
+    }
     return snap.exists();
   } catch {
     return false;

@@ -109,7 +109,7 @@ function sanitizeArea(raw: string): 'Canal Gardens' | 'Other Area' {
   return raw === 'Other Area' ? 'Other Area' : 'Canal Gardens';
 }
 
-function sanitizeAddresses(
+export function sanitizeAddresses(
   rawAddresses: SavedAddress[],
   fallbackAddress: string,
   fallbackArea: 'Canal Gardens' | 'Other Area'
@@ -117,13 +117,17 @@ function sanitizeAddresses(
   const cleaned = (rawAddresses || [])
     .filter((a) => a && typeof a.address === 'string' && a.address.trim().length > 0)
     .slice(0, 10)
-    .map((a, idx) => ({
-      id: (a.id || `addr-${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || `addr-${idx + 1}`,
-      label: (a.label || (idx === 0 ? 'Home' : `Address ${idx + 1}`)).trim().slice(0, 40),
-      address: a.address.trim().slice(0, 300),
-      area: sanitizeArea(a.area),
-      isDefault: Boolean(a.isDefault),
-    }));
+    .map((a, idx) => {
+      const cleanedId = (a.id || `addr-${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const cleanedLabel = (typeof a.label === 'string' ? a.label.trim() : '').slice(0, 40);
+      return {
+        id: cleanedId || `addr-${idx + 1}`,
+        label: cleanedLabel || (idx === 0 ? 'Home' : `Address ${idx + 1}`),
+        address: a.address.trim().slice(0, 300),
+        area: sanitizeArea(a.area),
+        isDefault: Boolean(a.isDefault),
+      };
+    });
 
   if (cleaned.length === 0 && fallbackAddress.trim()) {
     cleaned.push({
@@ -317,24 +321,43 @@ export async function saveCustomerProfileInFirestore(
   }
 }
 
+const inFlightProfileEnsures = new Map<string, Promise<CustomerProfile>>();
+
 export async function ensureCustomerProfileForUser(user: User): Promise<CustomerProfile> {
-  const existing = await fetchCustomerProfile(user.uid);
-  if (existing) return existing;
+  const inflight = inFlightProfileEnsures.get(user.uid);
+  if (inflight) return inflight;
 
-  const isPhoneUser = isSyntheticPhoneEmail(user.email);
-  const isGoogle = user.providerData?.some((p) => p.providerId === 'google.com');
-  const fallbackName =
-    user.displayName?.trim() ||
-    (user.email && !isPhoneUser ? user.email.split('@')[0] : 'Flavorist Customer');
+  const task = (async () => {
+    const existing = await fetchCustomerProfile(user.uid);
+    if (existing) return existing;
 
-  return createCustomerProfileInFirestore(user.uid, {
-    name: fallbackName,
-    phone: user.phoneNumber || '',
-    email: isPhoneUser ? '' : user.email || '',
-    address: '',
-    area: 'Canal Gardens',
-    authMethod: isGoogle ? 'google' : isPhoneUser ? 'phone' : 'email',
+    const isPhoneUser = isSyntheticPhoneEmail(user.email);
+    const isGoogle = user.providerData?.some((p) => p.providerId === 'google.com');
+    const fallbackName =
+      user.displayName?.trim() ||
+      (user.email && !isPhoneUser ? user.email.split('@')[0] : 'Flavorist Customer');
+
+    try {
+      return await createCustomerProfileInFirestore(user.uid, {
+        name: fallbackName,
+        phone: user.phoneNumber || '',
+        email: isPhoneUser ? '' : user.email || '',
+        address: '',
+        area: 'Canal Gardens',
+        authMethod: isGoogle ? 'google' : isPhoneUser ? 'phone' : 'email',
+      });
+    } catch (err) {
+      // Handle cross-tab concurrent creation cleanly
+      const retryExisting = await fetchCustomerProfile(user.uid).catch(() => null);
+      if (retryExisting) return retryExisting;
+      throw err;
+    }
+  })().finally(() => {
+    inFlightProfileEnsures.delete(user.uid);
   });
+
+  inFlightProfileEnsures.set(user.uid, task);
+  return task;
 }
 
 export async function signUpCustomerWithEmail(params: {

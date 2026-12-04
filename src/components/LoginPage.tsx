@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   isSyntheticPhoneEmail,
+  isValidPhoneNumber,
   loginCustomerWithGoogle,
   loginCustomerWithIdentifier,
   logoutCustomer,
@@ -66,6 +67,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
+  const [detailsError, setDetailsError] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Add new saved address state
@@ -78,6 +80,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [pwdOpen, setPwdOpen] = useState(false);
   const [currPwd, setCurrPwd] = useState('');
   const [nextPwd, setNextPwd] = useState('');
+  const [pwdError, setPwdError] = useState('');
   const [savingPwd, setSavingPwd] = useState(false);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -179,14 +182,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setEditName(customerProfile.name);
     setEditPhone(customerProfile.phone);
     setEditEmail(customerProfile.email);
+    setDetailsError('');
     setEditingDetails(true);
   };
 
   const handleSaveDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerUser || !customerProfile) return;
-    if (!editName.trim() || !editPhone.trim()) {
-      onToast('Name and phone number are required.');
+    setDetailsError('');
+    if (editName.trim().length < 2) {
+      setDetailsError('Please enter your full name.');
+      return;
+    }
+    if (!isValidPhoneNumber(editPhone)) {
+      setDetailsError('Please enter a valid phone number (e.g. 0300 1234567).');
+      return;
+    }
+    const cleanEmail = editEmail.trim().toLowerCase();
+    if (cleanEmail && (!cleanEmail.includes('@') || !cleanEmail.includes('.'))) {
+      setDetailsError('Please enter a valid email address or leave it blank.');
       return;
     }
     setSavingProfile(true);
@@ -194,7 +208,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const updated = await saveCustomerProfileInFirestore(customerUser.uid, customerProfile, {
         name: editName.trim(),
         phone: editPhone.trim(),
-        email: editEmail.trim(),
+        email: cleanEmail,
         address: customerProfile.address,
         area: customerProfile.area,
         addresses: customerProfile.addresses,
@@ -203,7 +217,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setEditingDetails(false);
       onToast('Details updated!');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Could not save details.');
+      const msg = err instanceof Error ? err.message : 'Could not save details.';
+      setDetailsError(msg);
+      onToast(msg);
     } finally {
       setSavingProfile(false);
     }
@@ -299,15 +315,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const handlePasswordChangeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPwdError('');
+    if (!currPwd) {
+      setPwdError('Please enter your current password.');
+      return;
+    }
+    if (nextPwd.length < 6 || nextPwd.length > 128) {
+      setPwdError('New password must be at least 6 characters long.');
+      return;
+    }
     setSavingPwd(true);
     try {
       await updateCustomerPassword(currPwd, nextPwd);
       setCurrPwd('');
       setNextPwd('');
+      setPwdError('');
       setPwdOpen(false);
       onToast('Password updated!');
     } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Could not update password.');
+      const msg = err instanceof Error ? err.message : 'Could not update password.';
+      setPwdError(msg);
+      onToast(msg);
     } finally {
       setSavingPwd(false);
     }
@@ -409,6 +437,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       placeholder="Email (optional)"
                       className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2 text-on-surface"
                     />
+                    {detailsError && (
+                      <p role="alert" className="font-label text-label-sm text-error">
+                        {detailsError}
+                      </p>
+                    )}
                     <div className="flex gap-2">
                       <button
                         type="submit"
@@ -600,6 +633,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2 text-on-surface"
                       />
+                      {pwdError && (
+                        <p role="alert" className="font-label text-label-sm text-error">
+                          {pwdError}
+                        </p>
+                      )}
                       <button
                         type="submit"
                         disabled={savingPwd}

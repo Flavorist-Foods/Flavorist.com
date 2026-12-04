@@ -113,10 +113,10 @@ export function sanitizePhoneHref(phone: string): string {
   return phone.replace(/[^\d+]/g, '');
 }
 
-export function formatWhatsAppUrl(whatsapp: string): string {
+export function formatWhatsAppUrl(whatsapp: string, customText = 'Hi! Flavorist'): string {
   const digits = whatsapp.replace(/\D/g, '');
   const normalized = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
-  return `https://wa.me/${normalized}?text=Hi!%20Flavorist`;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(customText)}`;
 }
 
 export function getTodayLocalYmd(): string {

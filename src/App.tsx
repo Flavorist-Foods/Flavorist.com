@@ -45,6 +45,40 @@ import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPortal } from './components/AdminPortal';
 
+const CART_STORAGE_KEY = 'flavorist_cart_v1';
+
+function readPersistedCart(): CartItem[] {
+  if (typeof window === 'undefined') return INITIAL_CART;
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return INITIAL_CART;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return INITIAL_CART;
+    return parsed
+      .filter(
+        (c): c is CartItem =>
+          Boolean(c) &&
+          typeof c.id === 'string' &&
+          typeof c.name === 'string' &&
+          typeof c.price === 'number' &&
+          Number.isFinite(c.price) &&
+          typeof c.qty === 'number' &&
+          c.qty >= 1
+      )
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        size: typeof c.size === 'string' ? c.size : '',
+        extras: Array.isArray(c.extras) ? c.extras.map(String) : [],
+        price: Math.max(0, Math.round(c.price)),
+        qty: Math.max(1, Math.min(99, Math.round(c.qty))),
+        img: typeof c.img === 'string' ? c.img : '',
+      }));
+  } catch {
+    return INITIAL_CART;
+  }
+}
+
 function isAdminPath(): boolean {
   if (typeof window === 'undefined') return false;
   const hash = window.location.hash.replace(/\/+$/, '').toLowerCase();
@@ -75,7 +109,7 @@ export default function App() {
     return source.find((x) => x.name === 'Malai Boti') ?? source[0];
   });
 
-  const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
+  const [cart, setCart] = useState<CartItem[]>(readPersistedCart);
   const [badgeBounceKey, setBadgeBounceKey] = useState(0);
   const [latestOrder, setLatestOrder] = useState<OrderRecord | null>(null);
 
@@ -215,6 +249,15 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore storage quota / private mode restrictions
+    }
+  }, [cart]);
+
   const enterAdminMode = useCallback(() => {
     setInAdminMode(true);
     setMobileMenuOpen(false);
@@ -332,8 +375,34 @@ export default function App() {
       const newOrder = await createOrderInFirestore(orderInput);
 
       if (customerUser) {
-        // Persist any newly supplied delivery details + increment order count in Firestore
+        // Persist any newly supplied or edited delivery details + increment order count in Firestore
         try {
+          const cleanAddress = detailsUsed.address.trim();
+          const existingAddresses = [...(customerProfile?.addresses || [])];
+          let nextAddresses = existingAddresses;
+
+          if (cleanAddress) {
+            if (existingAddresses.length === 0) {
+              nextAddresses = [
+                {
+                  id: 'addr-home',
+                  label: 'Home',
+                  address: cleanAddress,
+                  area: detailsUsed.area,
+                  isDefault: true,
+                },
+              ];
+            } else {
+              const defIdx = existingAddresses.findIndex((a) => a.isDefault);
+              const targetIdx = defIdx >= 0 ? defIdx : 0;
+              nextAddresses = existingAddresses.map((a, idx) =>
+                idx === targetIdx
+                  ? { ...a, address: cleanAddress, area: detailsUsed.area, isDefault: true }
+                  : a
+              );
+            }
+          }
+
           const updatedProfile = await saveCustomerProfileInFirestore(
             customerUser.uid,
             customerProfile,
@@ -341,9 +410,9 @@ export default function App() {
               name: detailsUsed.name || customerProfile?.name || 'Customer',
               phone: detailsUsed.phone || customerProfile?.phone || '',
               email: customerProfile?.email || '',
-              address: detailsUsed.address || customerProfile?.address || '',
+              address: cleanAddress || customerProfile?.address || '',
               area: detailsUsed.area || customerProfile?.area || 'Canal Gardens',
-              addresses: customerProfile?.addresses,
+              addresses: nextAddresses,
               ordersCount: (customerProfile?.ordersCount ?? 0) + 1,
             }
           );

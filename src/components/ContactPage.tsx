@@ -13,18 +13,53 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onToast }) =
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
+  const [formError, setFormError] = useState('');
+  const [submittedInquiry, setSubmittedInquiry] = useState<{
+    name: string;
+    phone: string;
+    message: string;
+  } | null>(null);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
     if (!name.trim() || !message.trim()) {
-      onToast('Please enter your name and message.');
+      const msg = 'Please enter your name and message.';
+      setFormError(msg);
+      onToast(msg);
       return;
     }
+    const cleanPhone = phone.trim();
+    if (cleanPhone && cleanPhone.replace(/[^\d]/g, '').length < 10) {
+      const msg = 'Please enter a valid phone number (or leave it blank).';
+      setFormError(msg);
+      onToast(msg);
+      return;
+    }
+    setSubmittedInquiry({
+      name: name.trim(),
+      phone: cleanPhone,
+      message: message.trim(),
+    });
     setName('');
     setPhone('');
     setMessage('');
-    onToast('Message sent to Flavorist!');
+    onToast('Inquiry ready! Choose WhatsApp or Email below to send it to our team.');
   };
+
+  const inquiryText = submittedInquiry
+    ? `Flavorist Inquiry from ${submittedInquiry.name}${
+        submittedInquiry.phone ? ` (${submittedInquiry.phone})` : ''
+      }:\n\n${submittedInquiry.message}`
+    : '';
+  const inquiryWaHref = submittedInquiry
+    ? formatWhatsAppUrl(settings.whatsapp, inquiryText)
+    : '';
+  const inquiryMailHref = submittedInquiry
+    ? `mailto:flavorist.pk@gmail.com?subject=${encodeURIComponent(
+        `Flavorist Inquiry from ${submittedInquiry.name}`
+      )}&body=${encodeURIComponent(inquiryText)}`
+    : '';
 
   return (
     <div className="page-enter py-gutter-md lg:py-section-sm">
@@ -86,41 +121,101 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onToast }) =
             </a>
           </div>
 
-          <form
-            onSubmit={handleSendMessage}
-            className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md flex flex-col gap-gutter-sm"
-          >
-            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-secondary uppercase">
-              Send a Message
-            </h2>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your Name"
-              className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
-            />
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Phone Number"
-              className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
-            />
-            <textarea
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Message or catering inquiry..."
-              className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
-            />
-            <button
-              type="submit"
-              className="btn-proto bg-primary text-on-primary font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-flame-yellow mt-auto"
+          {submittedInquiry ? (
+            <div className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md flex flex-col gap-gutter-sm">
+              <span className="font-script text-script-md text-secondary">Ready to Send</span>
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-secondary uppercase">
+                Send Your Inquiry
+              </h2>
+              <div className="rounded-lg bg-surface-container p-3 text-body-md text-secondary flex flex-col gap-1">
+                <p className="font-label text-label-sm">
+                  {submittedInquiry.name}
+                  {submittedInquiry.phone ? ` · ${submittedInquiry.phone}` : ''}
+                </p>
+                <p className="font-body text-body-md text-outline whitespace-pre-line">
+                  {submittedInquiry.message}
+                </p>
+              </div>
+              <p className="font-body text-label-sm text-outline">
+                Tap below to open your message directly in WhatsApp or Email:
+              </p>
+              <a
+                href={inquiryWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-proto inline-flex items-center justify-center bg-success text-on-success font-label text-label-lg py-3 rounded-full"
+              >
+                Send on WhatsApp →
+              </a>
+              <a
+                href={inquiryMailHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-proto inline-flex items-center justify-center bg-primary text-on-primary font-label text-label-lg py-3 rounded-full hover:bg-flame-yellow"
+              >
+                Send via Email →
+              </a>
+              <button
+                type="button"
+                onClick={() => setSubmittedInquiry(null)}
+                className="font-label text-label-sm text-secondary hover:text-primary underline cursor-pointer mt-auto pt-2"
+              >
+                Write Another Message
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleSendMessage}
+              className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md flex flex-col gap-gutter-sm"
             >
-              Send Message
-            </button>
-          </form>
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-secondary uppercase">
+                Send a Message
+              </h2>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                placeholder="Your Name"
+                required
+                className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
+              />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                placeholder="Phone Number (e.g. 0300-1234567)"
+                className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
+              />
+              <textarea
+                rows={3}
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value);
+                  if (formError) setFormError('');
+                }}
+                placeholder="Message or catering inquiry..."
+                required
+                className="rounded-lg border border-outline-subtle bg-surface-container/50 px-3 py-2 text-on-surface focus:outline-2 focus:outline-primary"
+              />
+              {formError && (
+                <p role="alert" className="font-label text-label-sm text-error">
+                  {formError}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="btn-proto bg-primary text-on-primary font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-flame-yellow mt-auto"
+              >
+                Send Message
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Visit Our Shop: Static Map Preview + Google Maps Link */}

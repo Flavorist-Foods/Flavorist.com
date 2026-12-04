@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  isSyntheticPhoneEmail,
   isValidPhoneNumber,
   loginCustomerWithGoogle,
   loginCustomerWithIdentifier,
@@ -270,10 +271,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       )
       .join(', ');
 
+    const resolvedEmail =
+      customerProfile?.email ||
+      (isSyntheticPhoneEmail(customerUser?.email) ? '' : customerUser?.email || '');
+
     onPlaceOrder(
       {
         customerId: customerUser?.uid || '',
-        customerEmail: customerProfile?.email || customerUser?.email || '',
+        customerEmail: resolvedEmail,
         customerName: customerName.trim(),
         phone: phone.trim(),
         address:
@@ -513,6 +518,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       className="rounded-lg border border-outline-subtle bg-surface px-3 py-2 text-on-surface"
                     />
                   </div>
+                  {mode === 'pickup' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Saved Delivery Address (for future orders)"
+                        className="sm:col-span-2 rounded-lg border border-outline-subtle bg-surface px-3 py-2 text-on-surface"
+                      />
+                      <select
+                        value={area}
+                        onChange={(e) => setArea(e.target.value as 'Canal Gardens' | 'Other Area')}
+                        aria-label="Saved Address Area"
+                        className="rounded-lg border border-outline-subtle bg-surface px-3 py-2 text-on-surface"
+                      >
+                        <option value="Canal Gardens">Canal Gardens</option>
+                        <option value="Other Area">Other Area</option>
+                      </select>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex items-center gap-1.5 font-body text-label-sm text-secondary cursor-pointer">
                       <input

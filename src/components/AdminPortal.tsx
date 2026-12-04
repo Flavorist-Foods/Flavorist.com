@@ -26,8 +26,10 @@ import {
   SiteSettings,
 } from '../types';
 import { IMAGES, getAdminPriceSummary, sanitizePhoneHref } from '../store/catalog';
-import { subscribeAdminCustomers } from '../store/customerStore';
+import { isSyntheticPhoneEmail, subscribeAdminCustomers } from '../store/customerStore';
 import {
+  BOOTSTRAPPED_ADMIN_EMAILS,
+  BOOTSTRAPPED_ADMIN_UIDS,
   bulkUpdatePricesInFirestore,
   checkAdminAccess,
   createCategoryInFirestore,
@@ -158,6 +160,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [soundEnabled, setSoundEnabled] = useState(true);
   const soundEnabledRef = useRef(true);
   const [liveOrderAlert, setLiveOrderAlert] = useState<OrderRecord | null>(null);
+  const [alertDismissed, setAlertDismissed] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [deleteOrderTarget, setDeleteOrderTarget] = useState<OrderRecord | null>(null);
   const seenOrderIdsRef = useRef<Set<string>>(new Set());
@@ -332,6 +335,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       seenOrderIdsRef.current = new Set();
       ordersInitializedRef.current = false;
       setLiveOrderAlert(null);
+      setAlertDismissed(false);
       return;
     }
 
@@ -344,6 +348,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           const firstNew = incomingOrders.find((o) => o.status === 'New');
           if (firstNew) {
             setLiveOrderAlert(firstNew);
+            setAlertDismissed(false);
           }
           return;
         }
@@ -357,6 +362,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         if (freshNewOrders.length > 0) {
           const newest = freshNewOrders[0];
           setLiveOrderAlert(newest);
+          setAlertDismissed(false);
           onToast(`New Order #FLV-${newest.id} from ${newest.customerName}!`);
           if (soundEnabledRef.current) {
             playOrderChime();
@@ -488,6 +494,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
     setIsAuthorizedAdmin(false);
     setAdminEmail('');
+    setAlertDismissed(false);
     setBanner(null);
     onToast('Logged out.');
   };
@@ -561,6 +568,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!q) return customers;
     return customers.filter(
       (c) =>
+        c.id.toLowerCase().includes(q) ||
         c.name.toLowerCase().includes(q) ||
         c.phone.toLowerCase().includes(q) ||
         c.email.toLowerCase().includes(q) ||
@@ -1067,7 +1075,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // Signed in, but email unverified or not an authorized admin
   if (firebaseUser && !isAuthorizedAdmin) {
-    const needsVerification = !firebaseUser.emailVerified;
+    const rawEmail = (firebaseUser.email || '').toLowerCase();
+    const isPhoneAccount = isSyntheticPhoneEmail(rawEmail);
+    const isBootstrappedCandidate =
+      BOOTSTRAPPED_ADMIN_EMAILS.includes(rawEmail) ||
+      BOOTSTRAPPED_ADMIN_UIDS.includes(firebaseUser.uid);
+    const needsVerification =
+      !firebaseUser.emailVerified && !isPhoneAccount && isBootstrappedCandidate;
+    const safeAccountLabel = isPhoneAccount
+      ? `customer phone account (${rawEmail.split('@')[0]})`
+      : firebaseUser.email || 'unknown user';
     return (
       <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
         <div className="max-w-md w-full bg-surface text-on-surface rounded-xl p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-md text-center page-enter">
@@ -1084,7 +1101,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <p className="font-body text-body-md text-outline">
             {needsVerification
               ? `Signed in as ${firebaseUser.email}. Please check your inbox and click the verification link, then refresh.`
-              : `Signed in as ${firebaseUser.email || 'unknown user'}, which is not authorized for Flavorist Admin.`}
+              : `Signed in as ${safeAccountLabel}, which is not authorized for Flavorist Admin.`}
           </p>
           {authError && (
             <p
@@ -1316,6 +1333,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   type="button"
                   onClick={() => {
                     setActiveTab(tab.id);
+                    if (tab.id === 'orders') {
+                      setSelectedCustomerIdFilter('');
+                    }
                     setBanner(null);
                   }}
                   className={`flex items-center justify-between gap-2 text-left px-4 py-2.5 lg:py-3 rounded-full font-label text-label-sm lg:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
@@ -1380,7 +1400,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         </div>
 
         {/* Live Order Notification Banner */}
-        {(liveOrderAlert || newOrdersCount > 0) && (
+        {(liveOrderAlert || (!alertDismissed && newOrdersCount > 0)) && (
           <div
             role="alert"
             className="rounded-xl bg-primary text-on-primary px-4 py-3 shadow-md ring-2 ring-flame-yellow flex flex-wrap items-center justify-between gap-3 page-enter"
@@ -1414,7 +1434,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => setLiveOrderAlert(null)}
+                onClick={() => {
+                  setLiveOrderAlert(null);
+                  setAlertDismissed(true);
+                }}
                 className="underline font-label text-label-sm cursor-pointer"
               >
                 Dismiss
@@ -1617,9 +1640,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      setCustomerSearchQuery(
-                                        order.phone || order.customerName || order.customerId || ''
+                                      const linkedCustomer = customers.find(
+                                        (c) => c.id === order.customerId
                                       );
+                                      setCustomerSearchQuery(
+                                        linkedCustomer?.phone ||
+                                          linkedCustomer?.name ||
+                                          order.customerId ||
+                                          order.phone ||
+                                          ''
+                                      );
+                                      setSelectedCustomerIdFilter('');
                                       setActiveTab('customers');
                                     }}
                                     className="px-2.5 py-0.5 rounded-full bg-cream-gold/60 text-secondary font-label text-label-sm hover:bg-primary hover:text-on-primary cursor-pointer"
