@@ -27,6 +27,11 @@ import { DEFAULT_SETTINGS, INITIAL_CATALOG, INITIAL_CATEGORIES } from './catalog
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
   'microsoftreward74025@gmail.com',
   'basitraaja52@gmail.com',
+  'flavorist.pk@gmail.com',
+];
+
+export const BOOTSTRAPPED_ADMIN_UIDS = [
+  'PXXNlytYEMYMJDwxjYfs0R0PqWu2',
 ];
 
 export function normalizeStoreImageUrl(url: string): string {
@@ -120,7 +125,10 @@ function sanitizeSettingsFields(input: SiteSettings) {
 
 export async function checkAdminAccess(user: User): Promise<boolean> {
   const email = (user.email || '').trim().toLowerCase();
-  if (user.emailVerified && BOOTSTRAPPED_ADMIN_EMAILS.includes(email)) {
+  if (
+    user.emailVerified &&
+    (BOOTSTRAPPED_ADMIN_EMAILS.includes(email) || BOOTSTRAPPED_ADMIN_UIDS.includes(user.uid))
+  ) {
     return true;
   }
   try {
@@ -128,6 +136,30 @@ export async function checkAdminAccess(user: User): Promise<boolean> {
     return snap.exists();
   } catch {
     return false;
+  }
+}
+
+export async function ensureSelfAdminRecordInFirestore(user: User): Promise<void> {
+  if (!user.emailVerified) return;
+  const email = (user.email || '').trim().toLowerCase();
+  if (!BOOTSTRAPPED_ADMIN_EMAILS.includes(email) && !BOOTSTRAPPED_ADMIN_UIDS.includes(user.uid)) {
+    return;
+  }
+  const ref = doc(db, 'admins', user.uid);
+  try {
+    const existing = await getDoc(ref);
+    if (!existing.exists()) {
+      await setDoc(ref, {
+        uid: user.uid,
+        email: (user.email || 'admin@flavorist.pk').trim().slice(0, 160),
+        role: 'admin',
+        addedBy: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch {
+    // Non-fatal if already authorized via rules or if permissions differ
   }
 }
 

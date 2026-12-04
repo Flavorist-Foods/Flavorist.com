@@ -3,7 +3,7 @@
 ## 1. Data Invariants
 1. **Default Deny**: All unspecified Firestore paths reject all reads and writes.
 2. **Admin-Only Mutations**: Only verified admin accounts (`isAdmin()`) can create, update, or delete categories, products, settings, or admin records.
-3. **Email Spoofing Guard**: Bootstrapped admin emails (`microsoftreward74025@gmail.com`, `basitraaja52@gmail.com`) MUST also satisfy `request.auth.token.email_verified == true`.
+3. **Email Spoofing Guard**: Bootstrapped admin accounts (`microsoftreward74025@gmail.com`, `basitraaja52@gmail.com`, `flavorist.pk@gmail.com` / UID `PXXNlytYEMYMJDwxjYfs0R0PqWu2`) MUST also satisfy `request.auth.token.email_verified == true`.
 4. **Referential Integrity**: Every product's `cat` field MUST reference an existing (or atomically batch-created) category document in `/categories/{cat}` via `existsAfter()`.
 5. **Document ID Integrity**: Path IDs MUST match `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and stored `id` / `uid` fields MUST match the document ID on creation and remain immutable on update.
 6. **Temporal & Structural Strictness**: All writes validate exact key sets (`hasAll` + `hasOnly`), field types, string `.size()` bounds, bounded `included` arrays (`<= 20`), and server-assigned `createdAt` / `updatedAt == request.time`.

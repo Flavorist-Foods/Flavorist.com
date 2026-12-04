@@ -29,6 +29,7 @@ import {
   createCategoryInFirestore,
   deleteCategoryInFirestore,
   deleteProductInFirestore,
+  ensureSelfAdminRecordInFirestore,
   fetchAllAdminStoreData,
   quickUpdateProductPriceInFirestore,
   renameCategoryInFirestore,
@@ -218,6 +219,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!firebaseUser || !isAuthorizedAdmin) return;
     setLoadingData(true);
     try {
+      await ensureSelfAdminRecordInFirestore(firebaseUser);
       await seedFirestoreIfEmpty();
       const data = await fetchAllAdminStoreData();
       setCategories(data.categories);
