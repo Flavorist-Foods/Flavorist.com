@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from './firebase';
 import {
   CartItem,
   CatalogItem,
   CategoryRecord,
   CustomerPage,
+  CustomerProfile,
   FilterCategory,
   OrderRecord,
   SiteSettings,
@@ -23,6 +26,12 @@ import {
   readCachedStoreSnapshot,
   subscribeStorefront,
 } from './store/firestoreStore';
+import {
+  ensureCustomerProfileForUser,
+  saveCustomerProfileInFirestore,
+  subscribeMyOrders,
+  writeGuestCheckoutDetails,
+} from './store/customerStore';
 import { CustomerHeader } from './components/CustomerHeader';
 import { CustomerFooter } from './components/CustomerFooter';
 import { HomePage } from './components/HomePage';
@@ -67,11 +76,13 @@ export default function App() {
   });
 
   const [cart, setCart] = useState<CartItem[]>(INITIAL_CART);
-  const [promoApplied, setPromoApplied] = useState(false);
   const [badgeBounceKey, setBadgeBounceKey] = useState(0);
-
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [latestOrder, setLatestOrder] = useState<OrderRecord | null>(null);
+
+  // Customer Firebase Auth persistent session state
+  const [customerUser, setCustomerUser] = useState<User | null>(null);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
+  const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
 
   const [isConfirmingOrder, setIsConfirmingOrder] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -137,6 +148,52 @@ export default function App() {
       active = false;
       window.clearTimeout(safetyTimer);
       unsubscribe();
+    };
+  }, []);
+
+  // Track persistent customer login across browser reloads
+  useEffect(() => {
+    let active = true;
+    let unsubOrders: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
+      if (unsubOrders) {
+        unsubOrders();
+        unsubOrders = null;
+      }
+
+      setCustomerUser(user);
+      if (!user) {
+        setCustomerProfile(null);
+        setMyOrders([]);
+        return;
+      }
+
+      try {
+        const profile = await ensureCustomerProfileForUser(user);
+        if (active) {
+          setCustomerProfile(profile);
+        }
+      } catch {
+        // Non-fatal if user cancels or offline temporarily
+      }
+
+      unsubOrders = subscribeMyOrders(
+        user.uid,
+        (ordersList) => {
+          if (active) setMyOrders(ordersList);
+        },
+        () => {
+          // Silently ignore transient listener errors for non-admin sessions
+        }
+      );
+    });
+
+    return () => {
+      active = false;
+      unsubAuth();
+      if (unsubOrders) unsubOrders();
     };
   }, []);
 
@@ -261,24 +318,45 @@ export default function App() {
     setCart((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleApplyPromo = (code: string): boolean => {
-    if (code.toUpperCase() === 'FLAVOR10') {
-      setPromoApplied(true);
-      return true;
-    }
-    return false;
-  };
-
   const handlePlaceOrder = async (
-    orderInput: Omit<OrderRecord, 'id' | 'status' | 'createdAt'>
+    orderInput: Omit<OrderRecord, 'id' | 'status' | 'createdAt' | 'createdAtMs'>,
+    detailsUsed: {
+      name: string;
+      phone: string;
+      address: string;
+      area: 'Canal Gardens' | 'Other Area';
+    }
   ) => {
     setIsConfirmingOrder(true);
     try {
       const newOrder = await createOrderInFirestore(orderInput);
-      setOrders((prev) => [newOrder, ...prev]);
+
+      if (customerUser) {
+        // Persist any newly supplied delivery details + increment order count in Firestore
+        try {
+          const updatedProfile = await saveCustomerProfileInFirestore(
+            customerUser.uid,
+            customerProfile,
+            {
+              name: detailsUsed.name || customerProfile?.name || 'Customer',
+              phone: detailsUsed.phone || customerProfile?.phone || '',
+              email: customerProfile?.email || '',
+              address: detailsUsed.address || customerProfile?.address || '',
+              area: detailsUsed.area || customerProfile?.area || 'Canal Gardens',
+              addresses: customerProfile?.addresses,
+              ordersCount: (customerProfile?.ordersCount ?? 0) + 1,
+            }
+          );
+          setCustomerProfile(updatedProfile);
+        } catch {
+          // Order already saved; ignore secondary profile stat failure
+        }
+      } else {
+        writeGuestCheckoutDetails(detailsUsed);
+      }
+
       setLatestOrder(newOrder);
       setCart([]);
-      setPromoApplied(false);
       setPage('confirmation');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
@@ -326,6 +404,7 @@ export default function App() {
             badgeBounceKey={badgeBounceKey}
             mobileMenuOpen={mobileMenuOpen}
             settings={settings}
+            customerName={customerProfile?.name ?? customerUser?.displayName ?? null}
             onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
             onNavigate={navigateCustomer}
             onOpenDeal={handleOpenDeals}
@@ -362,11 +441,9 @@ export default function App() {
             {page === 'cart' && (
               <CartPage
                 cart={cart}
-                promoApplied={promoApplied}
                 freeDelivery={settings.freeDelivery}
                 onUpdateQty={handleUpdateCartQty}
                 onRemoveItem={handleRemoveCartItem}
-                onApplyPromo={handleApplyPromo}
                 onBrowseMenu={() => navigateCustomer('menu', 'all')}
                 onCheckout={() => navigateCustomer('checkout')}
               />
@@ -375,11 +452,14 @@ export default function App() {
             {page === 'checkout' && (
               <CheckoutPage
                 cart={cart}
-                promoApplied={promoApplied}
                 freeDelivery={settings.freeDelivery}
                 storeAddress={settings.address}
+                customerUser={customerUser}
+                customerProfile={customerProfile}
+                onProfileUpdated={(profile) => setCustomerProfile(profile)}
                 onBrowseMenu={() => navigateCustomer('menu', 'all')}
                 onPlaceOrder={handlePlaceOrder}
+                onToast={showToast}
               />
             )}
 
@@ -393,11 +473,14 @@ export default function App() {
 
             {page === 'login' && (
               <LoginPage
-                onCustomerSignIn={(email) => {
-                  showToast(`Signed in as ${email}`);
-                  navigateCustomer('home');
-                }}
+                customerUser={customerUser}
+                customerProfile={customerProfile}
+                myOrders={myOrders}
+                shopPhone={settings.phone1}
+                onProfileUpdated={(profile) => setCustomerProfile(profile)}
                 onEnterAdminLogin={enterAdminMode}
+                onBrowseMenu={() => navigateCustomer('menu', 'all')}
+                onToast={showToast}
               />
             )}
 

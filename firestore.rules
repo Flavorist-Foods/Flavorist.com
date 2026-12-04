@@ -134,30 +134,72 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidOrder(data) {
+    function isValidAddressEntry(addr) {
+      return addr is map
+        && addr.keys().hasAll(['id', 'label', 'address', 'area', 'isDefault'])
+        && addr.keys().hasOnly(['id', 'label', 'address', 'area', 'isDefault'])
+        && isValidId(addr.id)
+        && addr.label is string && addr.label.size() >= 1 && addr.label.size() <= 40
+        && addr.address is string && addr.address.size() >= 1 && addr.address.size() <= 300
+        && addr.area in ['Canal Gardens', 'Other Area']
+        && addr.isDefault is bool;
+    }
+
+    function isValidAddressList(addrs) {
+      return addrs is list
+        && addrs.size() <= 10
+        && (addrs.size() == 0 || isValidAddressEntry(addrs[0]));
+    }
+
+    function isValidCustomerProfile(data) {
       return data.keys().hasAll([
-          'id', 'customerName', 'phone', 'address', 'area', 'mode',
+          'uid', 'name', 'phone', 'email', 'address', 'area',
+          'addresses', 'authMethod', 'ordersCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'address', 'area',
+          'addresses', 'authMethod', 'ordersCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.email is string && data.email.size() <= 160
+        && data.address is string && data.address.size() <= 300
+        && data.area in ['Canal Gardens', 'Other Area']
+        && isValidAddressList(data.addresses)
+        && data.authMethod in ['email', 'phone', 'google']
+        && data.ordersCount is number && data.ordersCount >= 0 && data.ordersCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll([
+          'id', 'customerId', 'customerEmail', 'customerName', 'phone', 'address', 'area', 'mode',
           'paymentMethod', 'itemsSummary', 'total', 'status',
           'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'customerName', 'phone', 'address', 'area', 'mode',
+          'id', 'customerId', 'customerEmail', 'customerName', 'phone', 'address', 'area', 'mode',
           'paymentMethod', 'itemsSummary', 'total', 'status',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.id.size() <= 80
+        && data.customerId is string && data.customerId.size() <= 128
+        && (data.customerId == '' || (isSignedIn() && data.customerId == request.auth.uid))
+        && data.customerEmail is string && data.customerEmail.size() <= 160
         && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
         && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40
         && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
         && data.area in ['Canal Gardens', 'Other Area']
         && data.mode in ['delivery', 'pickup']
-        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60
+        && data.paymentMethod == 'Cash on Delivery'
         && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 1000
         && data.total is number && data.total >= 0 && data.total <= 1000000
-        && data.status in ['New', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.status == 'New'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
     }
 
     // Categories (public storefront menu metadata; admin write)
@@ -247,19 +289,46 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
     }
 
-    // Customer Orders (PII isolated: guests/customers may create valid 'New' orders; only admins can read/manage)
-    match /orders/{orderId} {
-      allow get: if isAdmin() && isValidId(orderId);
+    // Registered Customers (PII strictly isolated to profile owner or admin; no passwords stored)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && ((isSignedIn() && request.auth.uid == customerId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(orderId)
-        && isValidOrder(incoming())
-        && incoming().id == orderId
-        && incoming().status == 'New'
+      allow create: if isSignedIn()
+        && isValidId(customerId)
+        && request.auth.uid == customerId
+        && isValidCustomerProfile(incoming())
+        && incoming().uid == customerId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(customerId)
+        && request.auth.uid == customerId
+        && isValidCustomerProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().authMethod == existing().authMethod
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'email', 'address', 'area', 'addresses', 'ordersCount', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // Customer Orders (PII isolated: guests/signed-in customers create 'New' Cash on Delivery orders; owners read own; admins read/manage all)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().customerId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.customerId == request.auth.uid
+      );
+      allow create: if isValidId(orderId)
+        && isValidOrderCreate(incoming())
+        && incoming().id == orderId;
       allow update: if isAdmin()
         && isValidId(orderId)
-        && isValidOrder(incoming())
+        && incoming().status in ['New', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
         && incoming().id == existing().id
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time

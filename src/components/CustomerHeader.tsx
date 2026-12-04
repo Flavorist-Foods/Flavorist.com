@@ -8,6 +8,7 @@ interface CustomerHeaderProps {
   badgeBounceKey: number;
   mobileMenuOpen: boolean;
   settings: SiteSettings;
+  customerName?: string | null;
   onToggleMobileMenu: () => void;
   onNavigate: (page: CustomerPage, subcat?: FilterCategory) => void;
   onOpenDeal: () => void;
@@ -19,6 +20,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
   badgeBounceKey,
   mobileMenuOpen,
   settings,
+  customerName,
   onToggleMobileMenu,
   onNavigate,
   onOpenDeal,
@@ -27,6 +29,10 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
     `nav-link-underline font-label text-label-lg whitespace-nowrap shrink-0 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-primary rounded-sm ${
       activeNav === key ? 'active-nav text-cream-gold' : 'text-on-secondary hover:text-primary'
     }`;
+
+  const accountLabel = customerName
+    ? customerName.split(' ')[0].slice(0, 14)
+    : 'Login / Sign Up';
 
   return (
     <header className="sticky top-0 z-40 bg-chocolate-dark border-b border-outline/30">
@@ -75,7 +81,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             Contact
           </button>
           <button type="button" onClick={() => onNavigate('login')} className={navItemClass('login')}>
-            Login / Admin
+            {accountLabel}
           </button>
         </nav>
 
@@ -232,7 +238,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             }}
             className="text-left py-2 font-label text-label-lg text-primary"
           >
-            Login / Admin
+            {accountLabel}
           </button>
         </nav>
       )}

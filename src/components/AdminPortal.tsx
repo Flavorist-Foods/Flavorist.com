@@ -18,6 +18,7 @@ import {
   AdminTab,
   CatalogItem,
   CategoryRecord,
+  CustomerRecord,
   OrderRecord,
   OrderStatus,
   ProductPrices,
@@ -25,6 +26,7 @@ import {
   SiteSettings,
 } from '../types';
 import { IMAGES, getAdminPriceSummary, sanitizePhoneHref } from '../store/catalog';
+import { subscribeAdminCustomers } from '../store/customerStore';
 import {
   bulkUpdatePricesInFirestore,
   checkAdminAccess,
@@ -53,6 +55,7 @@ interface AdminPortalProps {
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'orders', label: 'Orders' },
+  { id: 'customers', label: 'Customers' },
   { id: 'products', label: 'Products' },
   { id: 'categories', label: 'Categories' },
   { id: 'deals', label: 'Deals' },
@@ -151,6 +154,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState<'All' | OrderStatus>('All');
   const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [selectedCustomerIdFilter, setSelectedCustomerIdFilter] = useState<string>('');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const soundEnabledRef = useRef(true);
   const [liveOrderAlert, setLiveOrderAlert] = useState<OrderRecord | null>(null);
@@ -158,6 +162,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [deleteOrderTarget, setDeleteOrderTarget] = useState<OrderRecord | null>(null);
   const seenOrderIdsRef = useRef<Set<string>>(new Set());
   const ordersInitializedRef = useRef(false);
+
+  // Customers state
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState('');
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
@@ -376,6 +384,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     return unsubscribe;
   }, [firebaseUser, isAuthorizedAdmin, onToast, showBanner]);
 
+  // Live Customers Subscription
+  useEffect(() => {
+    if (!firebaseUser || !isAuthorizedAdmin) {
+      setCustomers([]);
+      return;
+    }
+    return subscribeAdminCustomers(
+      (list) => setCustomers(list),
+      (err) => {
+        showBanner('error', err instanceof Error ? err.message : 'Failed to load customers.');
+      }
+    );
+  }, [firebaseUser, isAuthorizedAdmin, showBanner]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -502,11 +524,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const filteredOrders = useMemo(() => {
     const q = orderSearchQuery.trim().toLowerCase();
     return orders.filter((o) => {
+      if (selectedCustomerIdFilter && o.customerId !== selectedCustomerIdFilter) return false;
       if (orderStatusFilter !== 'All' && o.status !== orderStatusFilter) return false;
       if (
         q &&
         !o.customerName.toLowerCase().includes(q) &&
         !o.phone.toLowerCase().includes(q) &&
+        !(o.customerEmail || '').toLowerCase().includes(q) &&
         !o.id.toLowerCase().includes(q) &&
         !o.itemsSummary.toLowerCase().includes(q)
       ) {
@@ -514,7 +538,36 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       }
       return true;
     });
-  }, [orders, orderStatusFilter, orderSearchQuery]);
+  }, [orders, orderStatusFilter, orderSearchQuery, selectedCustomerIdFilter]);
+
+  const customerOrderCountMap = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const o of orders) {
+      if (o.customerId) {
+        counts[o.customerId] = (counts[o.customerId] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [orders]);
+
+  const customerNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const c of customers) map[c.id] = c.name;
+    return map;
+  }, [customers]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearchQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.address.toLowerCase().includes(q) ||
+        c.area.toLowerCase().includes(q)
+    );
+  }, [customers, customerSearchQuery]);
 
   const handleUpdateOrderStatus = async (order: OrderRecord, nextStatus: OrderStatus) => {
     setUpdatingOrderId(order.id);
@@ -1450,6 +1503,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                 {/* Order Status Filter Pills & Search */}
                 <div className="bg-surface text-on-surface rounded-xl p-gutter-md shadow-md flex flex-col gap-3">
+                  {selectedCustomerIdFilter && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-cream-gold/30 border border-primary/40 px-3 py-2">
+                      <span className="font-label text-label-sm text-secondary">
+                        Filtered to customer:{' '}
+                        <strong>
+                          {customerNameById[selectedCustomerIdFilter] || selectedCustomerIdFilter}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCustomerIdFilter('')}
+                        className="font-label text-label-sm text-fire-red underline cursor-pointer"
+                      >
+                        Show All Orders
+                      </button>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     {(['All', ...ORDER_STATUSES] as const).map((statusOption) => {
                       const count =
@@ -1477,7 +1547,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     type="search"
                     value={orderSearchQuery}
                     onChange={(e) => setOrderSearchQuery(e.target.value)}
-                    placeholder="Search orders by customer name, phone, order # or items..."
+                    placeholder="Search orders by customer name, phone, email, order # or items..."
                     aria-label="Search orders"
                     className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2.5 text-on-surface focus:outline-2 focus:outline-primary"
                   />
@@ -1539,15 +1609,40 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-md">
                             <div className="flex flex-col gap-1">
-                              <p className="font-title text-title-md text-secondary">
-                                {order.customerName}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-title text-title-md text-secondary">
+                                  {order.customerName}
+                                </p>
+                                {order.customerId ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomerSearchQuery(
+                                        order.phone || order.customerName || order.customerId || ''
+                                      );
+                                      setActiveTab('customers');
+                                    }}
+                                    className="px-2.5 py-0.5 rounded-full bg-cream-gold/60 text-secondary font-label text-label-sm hover:bg-primary hover:text-on-primary cursor-pointer"
+                                  >
+                                    Registered Customer →
+                                  </button>
+                                ) : (
+                                  <span className="font-label text-label-sm text-outline">
+                                    (Guest)
+                                  </span>
+                                )}
+                              </div>
                               <a
                                 href={`tel:${sanitizePhoneHref(order.phone)}`}
                                 className="font-label text-label-lg text-primary hover:underline w-fit tabular-nums"
                               >
                                 {order.phone}
                               </a>
+                              {order.customerEmail && (
+                                <span className="font-body text-label-sm text-outline">
+                                  {order.customerEmail}
+                                </span>
+                              )}
                               <p className="font-body text-body-md text-outline">
                                 {order.address} · {order.area}
                               </p>
@@ -1603,6 +1698,118 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             </div>
                           </div>
                         </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 0B. CUSTOMERS */}
+            {activeTab === 'customers' && (
+              <div className="page-enter flex flex-col gap-gutter-lg">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="font-headline text-headline-lg-mobile lg:text-headline-xl text-cream-gold uppercase">
+                      Customers ({customers.length})
+                    </h1>
+                    <p className="font-body text-body-md text-surface-container-high/80">
+                      Registered customers with saved delivery details and linked order counts.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-surface text-on-surface rounded-xl p-gutter-md shadow-md">
+                  <input
+                    type="search"
+                    value={customerSearchQuery}
+                    onChange={(e) => setCustomerSearchQuery(e.target.value)}
+                    placeholder="Search customers by name, phone, email, or address..."
+                    aria-label="Search customers"
+                    className="w-full rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2.5 text-on-surface focus:outline-2 focus:outline-primary"
+                  />
+                </div>
+
+                {filteredCustomers.length === 0 ? (
+                  <div className="bg-surface text-on-surface rounded-xl p-gutter-xl text-center shadow-md">
+                    <p className="font-body text-body-lg text-outline">
+                      {customers.length === 0
+                        ? 'No registered customers yet. Customers who sign up on the website will appear here.'
+                        : 'No customers match your search.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-surface text-on-surface rounded-xl divide-y divide-outline-subtle shadow-md">
+                    {filteredCustomers.map((customer) => {
+                      const linkedCount = customerOrderCountMap[customer.id] || 0;
+                      const totalOrders = Math.max(linkedCount, customer.ordersCount);
+                      const methodLabel =
+                        customer.authMethod === 'google'
+                          ? 'Google'
+                          : customer.authMethod === 'phone'
+                          ? 'Phone'
+                          : 'Email';
+
+                      return (
+                        <div
+                          key={customer.id}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-surface-container/30 transition-colors"
+                        >
+                          <div className="flex flex-col gap-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-title text-title-md text-secondary">
+                                {customer.name}
+                              </p>
+                              <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-label text-label-sm">
+                                {methodLabel}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3 text-body-md">
+                              {customer.phone ? (
+                                <a
+                                  href={`tel:${sanitizePhoneHref(customer.phone)}`}
+                                  className="font-label text-label-lg text-primary hover:underline tabular-nums"
+                                >
+                                  {customer.phone}
+                                </a>
+                              ) : (
+                                <span className="font-body text-label-sm text-outline">
+                                  No phone saved
+                                </span>
+                              )}
+                              {customer.email && (
+                                <span className="font-body text-body-md text-secondary">
+                                  {customer.email}
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="font-body text-body-md text-outline">
+                              {customer.address
+                                ? `${customer.address} · ${customer.area}`
+                                : 'No saved delivery address yet'}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <span className="px-3.5 py-1.5 rounded-full bg-cream-gold/50 text-secondary font-label text-label-sm tabular-nums">
+                              {totalOrders} {totalOrders === 1 ? 'Order' : 'Orders'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCustomerIdFilter(customer.id);
+                                setOrderStatusFilter('All');
+                                setOrderSearchQuery('');
+                                setActiveTab('orders');
+                              }}
+                              className="px-4 py-1.5 rounded-full bg-secondary text-on-secondary font-label text-label-sm hover:bg-primary hover:text-on-primary cursor-pointer"
+                            >
+                              View Orders
+                            </button>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>

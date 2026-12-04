@@ -60,24 +60,52 @@ export type OrderStatus = 'New' | 'Preparing' | 'Out for Delivery' | 'Delivered'
 
 export interface OrderRecord {
   id: string;
+  customerId?: string;
+  customerEmail?: string;
   customerName: string;
   phone: string;
   address: string;
   area: 'Canal Gardens' | 'Other Area';
   mode: 'delivery' | 'pickup';
-  paymentMethod: string;
+  paymentMethod: 'Cash on Delivery';
   itemsSummary: string;
   total: number;
   status: OrderStatus;
   createdAt: string;
+  createdAtMs?: number;
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  address: string;
+  area: 'Canal Gardens' | 'Other Area';
+  isDefault: boolean;
+}
+
+export interface CustomerProfile {
+  uid: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  area: 'Canal Gardens' | 'Other Area';
+  addresses: SavedAddress[];
+  authMethod: 'email' | 'phone' | 'google';
+  ordersCount: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CustomerRecord {
   id: string;
   name: string;
   phone: string;
-  ordersCount: number;
+  email: string;
+  address: string;
   area: string;
+  ordersCount: number;
+  authMethod: 'email' | 'phone' | 'google';
 }
 
 export type CustomerPage =
@@ -91,4 +119,11 @@ export type CustomerPage =
   | 'about'
   | 'contact';
 
-export type AdminTab = 'orders' | 'products' | 'categories' | 'deals' | 'settings' | 'security';
+export type AdminTab =
+  | 'orders'
+  | 'customers'
+  | 'products'
+  | 'categories'
+  | 'deals'
+  | 'settings'
+  | 'security';

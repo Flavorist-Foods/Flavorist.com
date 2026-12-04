@@ -783,21 +783,25 @@ function formatOrderTimestamp(raw: unknown): string {
 }
 
 export async function createOrderInFirestore(
-  input: Omit<OrderRecord, 'id' | 'status' | 'createdAt'>
+  input: Omit<OrderRecord, 'id' | 'status' | 'createdAt' | 'createdAtMs'>
 ): Promise<OrderRecord> {
   const id = `${String(Date.now()).slice(-4)}${String(Math.floor(10 + Math.random() * 90))}`;
+  const customerId = (input.customerId || '').trim().slice(0, 128);
+  const customerEmail = (input.customerEmail || '').trim().slice(0, 160);
   const customerName = input.customerName.trim().slice(0, 120) || 'Customer';
   const phone = input.phone.trim().slice(0, 40) || 'N/A';
   const address = input.address.trim().slice(0, 300) || 'Shop 09 Pickup';
   const area = input.area === 'Other Area' ? 'Other Area' : 'Canal Gardens';
   const mode = input.mode === 'pickup' ? 'pickup' : 'delivery';
-  const paymentMethod = input.paymentMethod.trim().slice(0, 60) || 'Cash on Delivery';
+  const paymentMethod = 'Cash on Delivery' as const;
   const itemsSummary = input.itemsSummary.trim().slice(0, 1000) || 'Flavorist Order';
   const total = Math.max(0, Math.min(1000000, Math.round(Number(input.total) || 0)));
 
   try {
     await setDoc(doc(db, 'orders', id), {
       id,
+      customerId,
+      customerEmail,
       customerName,
       phone,
       address,
@@ -812,6 +816,8 @@ export async function createOrderInFirestore(
     });
     return {
       id,
+      customerId,
+      customerEmail,
       customerName,
       phone,
       address,
@@ -822,6 +828,7 @@ export async function createOrderInFirestore(
       total,
       status: 'New',
       createdAt: 'Just now',
+      createdAtMs: Date.now(),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `orders/${id}`);
@@ -844,12 +851,14 @@ export function subscribeAdminOrders(
           : 'New';
         return {
           id: String(data.id || d.id),
+          customerId: typeof data.customerId === 'string' ? data.customerId : '',
+          customerEmail: typeof data.customerEmail === 'string' ? data.customerEmail : '',
           customerName: String(data.customerName || ''),
           phone: String(data.phone || ''),
           address: String(data.address || ''),
           area: data.area === 'Other Area' ? 'Other Area' : 'Canal Gardens',
           mode: data.mode === 'pickup' ? 'pickup' : 'delivery',
-          paymentMethod: String(data.paymentMethod || 'Cash on Delivery'),
+          paymentMethod: 'Cash on Delivery' as const,
           itemsSummary: String(data.itemsSummary || ''),
           total: Number(data.total ?? 0),
           status,

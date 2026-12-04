@@ -225,9 +225,74 @@
       },
       "required": ["uid", "email", "role", "addedBy", "createdAt", "updatedAt"]
     },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Registered customer profile with saved delivery addresses keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "area": {
+          "type": "string",
+          "enum": ["Canal Gardens", "Other Area"]
+        },
+        "addresses": {
+          "type": "array",
+          "description": "Bounded list (max 10) of saved delivery addresses."
+        },
+        "authMethod": {
+          "type": "string",
+          "enum": ["email", "phone", "google"]
+        },
+        "ordersCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "phone",
+        "email",
+        "address",
+        "area",
+        "addresses",
+        "authMethod",
+        "ordersCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "Order": {
       "title": "Order",
-      "description": "A customer food order placed from Checkout.",
+      "description": "A customer food order placed from Checkout (Cash on Delivery only).",
       "type": "object",
       "properties": {
         "id": {
@@ -235,6 +300,16 @@
           "description": "Unique order ID.",
           "maxLength": 80,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Optional Firebase Auth UID of the customer (empty string for guest orders).",
+          "maxLength": 128
+        },
+        "customerEmail": {
+          "type": "string",
+          "description": "Optional customer email captured with the order.",
+          "maxLength": 160
         },
         "customerName": {
           "type": "string",
@@ -261,8 +336,7 @@
         },
         "paymentMethod": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 60
+          "enum": ["Cash on Delivery"]
         },
         "itemsSummary": {
           "type": "string",
@@ -287,6 +361,8 @@
       },
       "required": [
         "id",
+        "customerId",
+        "customerEmail",
         "customerName",
         "phone",
         "address",
@@ -328,9 +404,13 @@
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authorized admin role documents keyed by Firebase Auth UID."
     },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerProfile" },
+      "description": "Private customer profiles and saved delivery addresses keyed by Firebase Auth UID."
+    },
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
-      "description": "Customer orders placed at Checkout; readable and manageable strictly by admins."
+      "description": "Customer orders placed at Checkout; readable/writable per customer ownership and manageable by admins."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionCheck" },
