@@ -52,6 +52,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [confirmSetupPassword, setConfirmSetupPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [forgotHintOpen, setForgotHintOpen] = useState(false);
 
   // Admin workspace data
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -851,6 +852,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               ? 'Create Admin Account'
               : 'Login'}
           </button>
+
+          {!isSetupMode && (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setForgotHintOpen((v) => !v)}
+                className="font-label text-label-sm text-outline hover:text-primary underline cursor-pointer"
+              >
+                Forgot password?
+              </button>
+              {forgotHintOpen && (
+                <p className="mt-2 rounded-lg bg-surface-container p-3 font-body text-label-sm text-secondary text-left">
+                  {envManaged
+                    ? 'Your admin login is managed by ADMIN_EMAIL and ADMIN_PASSWORD in server environment secrets. Update those values there to reset.'
+                    : 'To reset a forgotten admin password on the server, clear the admin_users table (or delete data/flavorist.db) and reload /admin to set a new password.'}
+                </p>
+              )}
+            </div>
+          )}
 
           <button
             type="button"

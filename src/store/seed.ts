@@ -1,24 +1,15 @@
 import type { CatalogItem, CategoryRecord, SiteSettings } from '../types';
 
 export const SEED_IMAGES = {
-  heroFeast:
-    'https://lh3.googleusercontent.com/aida/ALJJyrAb7xNmmMFTe4Hqygk3J_hWhGgrgIemqtfuQYlAZdKKMOwFsM3AcPaGCE9G7EdlU_P-fzwCVk3q8aJUKtiLxjAYY5eBOZhUnwrrjUDzlSnQxdYok7wnmk9nMQ5dvSn7AbgxixTTBCoiSHq4oBxsWgfnOHn64v5bcIaS2MV3ZU2IY85UCapziFOvGL_cd8iWmjLJMRINFF-Rq2kTdkrlQjN2__WaM7kuKdEqvgksPv59hry8qE8',
-  dealZingerCombo:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCcghCXu_BOKzbIoigRyEM92tYL7TF_VuXMKKBlyNN0Ig38Qc69ik1yWn9YkKbkJdz3OkPh1ouab1YvrsXBPImGYueveKvq3MbamQvkZYigwtfdq8M_z7pLaS-5-CmdUZyxZ58izSf8UvMtjFsX6j7fIsehf7BpGnhUrf-3-wDWwX6Dk4oSs3K6oUpi273ioUo3S6tvja7-M5mhnPcny5g1Zak3nV8HH-fKjBKy5XOjYF1X1v-dvoDU19nfZw',
-  zingerBurger:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBbCVXESoTrYY4eNojahmp0JrdNTD5qNT63NzP5Y6gWYRV4-bDXgJwRm14FEktn-HGhOiSxDSklAE0pbUGwXoo-xo7VwfnThYgGYSO3VyCp1fviTa8eTYrSMFHkgLzPMHFeMmwiamyCMC-wpcXgF6vG7w0IPrCFAi0d6jNZsQ5ybUuiq4WUT0T3N7_mpwSDYXj8_eihKjXJcRPbeRl2mygUDh6w3RKvKx07-vQ9Xbc25MUOSgLShLnTmT_np98',
-  zingerCheeseBurger:
-    'https://lh3.googleusercontent.com/aida/ALJJyrDrfwog2RGFVf5TQmFTklitFLn51JGNH5FIRn2E7Zdf6Zmd6mLX0sGBkIGDQP4g0h1t590nbS9-M3Aa3XhzMFCGaYxtQfgh6ZWPaLxqlnCm8FnfrZvbn6SnafAV7iRcWZR_wd7110PGoMzUKe-P27DWM7c-6bKHTdwFcUq8gSR-QbvwEK7YHbVdJVfLG1wdcYLCQ_Rzwitk5t4HOC9Jrm59wqPWubBOPKvyMqmi2aMK9wRKgQbATqsjRj3h95HOPScf6nF8',
-  chickenCheeseShawarma:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCFpzYgHT2jWE7jM50XkUOVdtlUsaLtXUJ1RLfTPJbm3GMBVZoSm3q0ivSv000-Pqk9w5KMXprwpKLYBOElWfPZ26ph4F1qHsdn2S-Sc8NUyeZKF-ziG0XMda3m9u-7uj2dbMWbUeiH81a6kf2B7U2QDO34NRmXvPkwV7JXyxl1MZO_AlMC5G_741LmX3OWqFu3zdMtIE1lTBh2q7mkyVv0IOT6SpZ8PuEnYuJS5DqqpNR3Font77dGU5q7LmfOO306YZts3Clb',
-  loadedFries:
-    'https://lh3.googleusercontent.com/aida/ALJJyrDe8jXttccOddy63fl0BEQazhyeTJysE7ll5bxE7-3iGX08q6GSxqLLFAFWXcSaOB21VULopdLPSwb8uXILB0uXdTanKaNfswo1L_5JVDLhY4qk3bo15vHmyW2GKUwveJvY2XUUhr3UZ0gPGNc7UgR7YdJSfprVEgF5ESfi7VIOTKNA6LyL6Bx4HSOxCxNdWk2AYgCUVvxdEm0FZs6Xc_PuWF0Vj9--FxqQ36qPA3T2twMtdVhKvIdj9ga5BQ',
-  malaiBotiPizza:
-    'https://lh3.googleusercontent.com/aida/ALJJyrALSZuK-hDxXcTH0wjfblQurccUHETH4ivLzhtmyR6GYlV2TXIJfLxwbKUfWlb29-m_8n43lLIflss5oPHWuU1wT02dK2TAakGSyQy53JvUUvz1SDOk8aZttb7HQRW8kWM0Mxabh2mE1iu8Tdboxnpvi43g3yVMCBP50HkQlZ08e7z1FPonoR24zJDW5uISDPV0arXZVHf3qb5-CB0Pshn_3lBZgDUtWjOBjbMgHp5DsVT19QB8ApMWHW306LMEswU',
-  chickenTikkaPizza:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCTj7joQNRbPBv8y6SgHzSREIn9YomiDldQHDlKApfuJghrBvmSB2Or9S3r25PhJONlzEqVfysyHY2Lk75M2IjukV2Z2bJ-yAt1AOtt_jVyOmIWvGUbrL_NFkcDaPPCdIe52dO_L_bLVfOtkWx27Pf04w1zY2cp3tXqxxu_IlLxgNPPjxVA7t7vnmBp7nsmXeO2J9jezAfB2e-ct7OVDTUCNuIFb7FhdOSUtNDxEtOxagYzUj23rsq7AK9S7fyDa9Ewav0',
-  stuffedCrustPizza:
-    'https://lh3.googleusercontent.com/aida/ALJJyrAKXQ6IQz8iQGh_Y4PReQx5CGQKXKD7EiO3TCHphq6Rkrfg4mccY1alpSnElqStZQDjoJuseQj2u5S-PFBmv8fLzQPv19U2GgO5Fa08ZLhet-sQE8SEAViZuUmQWmLvjzyAHNOFuhx_rkrtToKiSzHBB4J69DeNY0UJokBowRugLlXZw-YT8jEyBQoLXJydPV85Km94Co87DrETOA_NAnp_WcbsKNb21_1YaSffChc1kOzAQLEiDoRQ5n8tG09x93tLP0U',
+  heroFeast: './assets/opt/hero_feast.webp',
+  dealZingerCombo: './assets/opt/deal_zinger_combo.webp',
+  zingerBurger: './assets/opt/zinger_burger.webp',
+  zingerCheeseBurger: './assets/opt/zinger_cheese_burger.webp',
+  chickenCheeseShawarma: './assets/opt/chicken_cheese_shawarma.webp',
+  loadedFries: './assets/opt/loaded_fries.webp',
+  malaiBotiPizza: './assets/opt/malai_boti_pizza.webp',
+  chickenTikkaPizza: './assets/opt/chicken_tikka_pizza.webp',
+  stuffedCrustPizza: './assets/opt/stuffed_crust_pizza.webp',
 };
 
 export const SEED_SETTINGS: SiteSettings = {

@@ -26,6 +26,7 @@ export const IMAGES = {
 export const DEFAULT_SETTINGS = {
   ...SEED_SETTINGS,
   logoUrl: IMAGES.brandLogo,
+  heroBannerUrl: IMAGES.heroFeast,
 };
 
 export const INITIAL_CATEGORIES: CategoryRecord[] = SEED_CATEGORIES;

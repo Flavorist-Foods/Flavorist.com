@@ -149,6 +149,15 @@ function seedDatabaseIfEmpty(): void {
       SEED_SETTINGS.freeDelivery ? 1 : 0
     );
   }
+
+  // Migrate any stale external AIDA image URLs to local WebP assets
+  const updateProdImg = db.prepare('UPDATE products SET img = ? WHERE id = ? AND img LIKE ?');
+  for (const p of SEED_CATALOG) {
+    updateProdImg.run(normalizeAssetUrl(p.img), p.id, 'https://lh3.googleusercontent.com/aida/%');
+  }
+  db.prepare(
+    'UPDATE settings SET hero_banner_url = ? WHERE id = 1 AND hero_banner_url LIKE ?'
+  ).run(normalizeAssetUrl(SEED_SETTINGS.heroBannerUrl), 'https://lh3.googleusercontent.com/aida/%');
 }
 
 seedDatabaseIfEmpty();
