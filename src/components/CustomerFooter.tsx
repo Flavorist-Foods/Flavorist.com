@@ -1,6 +1,6 @@
 import React from 'react';
 import { SiteSettings } from '../types';
-import { IMAGES, sanitizePhoneHref } from '../data/catalog';
+import { IMAGES, sanitizePhoneHref } from '../store/catalog';
 import { SocialLinks } from './SocialLinks';
 
 interface CustomerFooterProps {

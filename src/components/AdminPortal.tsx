@@ -7,7 +7,7 @@ import {
   ProductStatus,
   SiteSettings,
 } from '../types';
-import { getAdminPriceSummary } from '../data/catalog';
+import { getAdminPriceSummary } from '../store/catalog';
 import { processImageToWebpDataUrl, uploadProcessedImage } from '../utils/imageUpload';
 
 interface AdminPortalProps {

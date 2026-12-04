@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatWhatsAppUrl } from '../data/catalog';
+import { formatWhatsAppUrl } from '../store/catalog';
 
 interface SocialLinksProps {
   variant?: 'footer' | 'card';

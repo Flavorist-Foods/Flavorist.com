@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SiteSettings } from '../types';
-import { IMAGES } from '../data/catalog';
+import { IMAGES } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
 interface AboutPageProps {

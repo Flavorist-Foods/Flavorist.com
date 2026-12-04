@@ -1,6 +1,6 @@
 import React from 'react';
 import { CustomerPage, FilterCategory, SiteSettings } from '../types';
-import { IMAGES } from '../data/catalog';
+import { IMAGES } from '../store/catalog';
 
 interface CustomerHeaderProps {
   activeNav: string;

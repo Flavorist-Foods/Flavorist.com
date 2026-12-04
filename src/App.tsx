@@ -14,7 +14,7 @@ import {
   INITIAL_CATALOG,
   INITIAL_CATEGORIES,
   formatWhatsAppUrl,
-} from './data/catalog';
+} from './store/catalog';
 import { CustomerHeader } from './components/CustomerHeader';
 import { CustomerFooter } from './components/CustomerFooter';
 import { HomePage } from './components/HomePage';

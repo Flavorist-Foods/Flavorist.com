@@ -5,7 +5,7 @@ import {
   HERO_SLIDES,
   POPULAR_ITEM_NAMES,
   getDisplayPrice,
-} from '../data/catalog';
+} from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
 interface HomePageProps {

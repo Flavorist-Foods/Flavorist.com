@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SiteSettings } from '../types';
-import { IMAGES, formatWhatsAppUrl, sanitizePhoneHref } from '../data/catalog';
+import { IMAGES, formatWhatsAppUrl, sanitizePhoneHref } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 import { SocialLinks } from './SocialLinks';
 

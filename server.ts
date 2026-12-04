@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
-import { SEED_CATALOG, SEED_CATEGORIES, SEED_SETTINGS } from './src/data/seed.ts';
+import { SEED_CATALOG, SEED_CATEGORIES, SEED_SETTINGS } from './src/store/seed.ts';
 import type {
   CatalogItem,
   CategoryRecord,

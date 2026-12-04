@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CatalogItem, SizeKey } from '../types';
-import { PIZZA_THUMBS } from '../data/catalog';
+import { PIZZA_THUMBS } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
 interface ProductDetailPageProps {

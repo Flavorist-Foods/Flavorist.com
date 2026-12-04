@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CatalogItem, CategoryRecord, FilterCategory } from '../types';
-import { IMAGES, getDisplayPrice } from '../data/catalog';
+import { IMAGES, getDisplayPrice } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
 interface MenuPageProps {
