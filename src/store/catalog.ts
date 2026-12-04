@@ -1,7 +1,8 @@
 import { CatalogItem, CartItem, CategoryRecord, CustomerRecord, OrderRecord } from '../types';
 import { SEED_CATALOG, SEED_CATEGORIES, SEED_IMAGES, SEED_SETTINGS } from './seed';
 
-const optAsset = (file: string) => `${import.meta.env.BASE_URL}assets/opt/${file}`;
+const BASE_URL = import.meta.env?.BASE_URL ?? './';
+const optAsset = (file: string) => `${BASE_URL}assets/opt/${file}`;
 
 export const IMAGES = {
   brandLogo: optAsset('brand_logo.webp'),
@@ -37,6 +38,7 @@ export const HERO_SLIDES = [
     src: IMAGES.deliveryRider,
     alt: 'Flavorist Free Home Delivery Rider at Shop 09, Canal Gardens',
     itemName: 'Zinger Deal No:1',
+    keepOwnImage: true,
   },
   { src: IMAGES.malaiBotiPizza, alt: 'Malai Boti Pizza', itemName: 'Malai Boti' },
   { src: IMAGES.dealZingerCombo, alt: 'Zinger Deal No:1', itemName: 'Zinger Deal No:1' },

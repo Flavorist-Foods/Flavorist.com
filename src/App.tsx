@@ -18,6 +18,7 @@ import {
   isDealActiveNow,
 } from './store/catalog';
 import {
+  createOrderInFirestore,
   fetchFreshStorefrontFromServer,
   readCachedStoreSnapshot,
   subscribeStorefront,
@@ -59,7 +60,7 @@ export default function App() {
   const [settings, setSettings] = useState<SiteSettings>(
     () => initialCache?.settings ?? DEFAULT_SETTINGS
   );
-  const [storeReady, setStoreReady] = useState<boolean>(() => Boolean(initialCache));
+  const [storeReady, setStoreReady] = useState<boolean>(false);
   const [activeProduct, setActiveProduct] = useState<CatalogItem>(() => {
     const source = initialCache?.products ?? INITIAL_CATALOG;
     return source.find((x) => x.name === 'Malai Boti') ?? source[0];
@@ -93,25 +94,34 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let initialServerResolved = false;
 
     const safetyTimer = window.setTimeout(() => {
-      if (active) setStoreReady(true);
-    }, 4000);
+      if (active) {
+        initialServerResolved = true;
+        setStoreReady(true);
+      }
+    }, 3500);
 
     fetchFreshStorefrontFromServer()
       .then((fresh) => {
         if (!active) return;
+        initialServerResolved = true;
+        window.clearTimeout(safetyTimer);
         setCategories(fresh.categories);
         setCatalog(fresh.products);
         setSettings(fresh.settings);
         setStoreReady(true);
       })
       .catch(() => {
-        if (active) setStoreReady(true);
+        if (!active) return;
+        initialServerResolved = true;
+        window.clearTimeout(safetyTimer);
+        setStoreReady(true);
       });
 
     const unsubscribe = subscribeStorefront((update) => {
-      if (!active) return;
+      if (!active || !initialServerResolved) return;
       if (update.categories) {
         setCategories(update.categories);
       }
@@ -120,14 +130,6 @@ export default function App() {
       }
       if (update.settings) {
         setSettings(update.settings);
-      }
-      if (
-        update.categories ||
-        update.products ||
-        update.settings ||
-        update.hasSeededSettings !== undefined
-      ) {
-        setStoreReady(true);
       }
     });
 
@@ -267,27 +269,23 @@ export default function App() {
     return false;
   };
 
-  const handlePlaceOrder = (
+  const handlePlaceOrder = async (
     orderInput: Omit<OrderRecord, 'id' | 'status' | 'createdAt'>
   ) => {
     setIsConfirmingOrder(true);
-    window.setTimeout(() => {
-      const nextIdNum =
-        Math.max(1048, ...orders.map((o) => Number(o.id) || 1048)) + 1;
-      const newOrder: OrderRecord = {
-        ...orderInput,
-        id: String(nextIdNum),
-        status: 'New',
-        createdAt: 'Just now',
-      };
+    try {
+      const newOrder = await createOrderInFirestore(orderInput);
       setOrders((prev) => [newOrder, ...prev]);
       setLatestOrder(newOrder);
       setCart([]);
       setPromoApplied(false);
-      setIsConfirmingOrder(false);
       setPage('confirmation');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 900);
+    } catch {
+      showToast('Could not submit order. Please check your connection or call us directly.');
+    } finally {
+      setIsConfirmingOrder(false);
+    }
   };
 
   const resolvedActiveProduct =

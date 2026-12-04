@@ -7,7 +7,7 @@
 4. **Referential Integrity**: Every product's `cat` field MUST reference an existing (or atomically batch-created) category document in `/categories/{cat}` via `existsAfter()`.
 5. **Document ID Integrity**: Path IDs MUST match `^[a-zA-Z0-9_\-]+$` (`<= 128` chars), and stored `id` / `uid` fields MUST match the document ID on creation and remain immutable on update.
 6. **Temporal & Structural Strictness**: All writes validate exact key sets (`hasAll` + `hasOnly`), field types, string `.size()` bounds, bounded `included` arrays (`<= 20`), and server-assigned `createdAt` / `updatedAt == request.time`.
-7. **PII Isolation**: `/admins/{adminId}` forbids collection listing (`allow list: if false`) and restricts `get` strictly to the matching user or an existing admin.
+7. **PII Isolation**: `/admins/{adminId}` forbids collection listing (`allow list: if false`) and restricts `get` strictly to the matching user or an existing admin. `/orders/{orderId}` contains customer PII (`customerName`, `phone`, `address`) and strictly restricts `get`, `list`, `update`, and `delete` to verified admins (`isAdmin()`), while allowing validated `create` with initial `status == 'New'`.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. **Unauthenticated Product Create**: Anonymous request writing to `/products/evil-burger` -> `PERMISSION_DENIED`.
@@ -21,4 +21,5 @@
 9. **Orphaned Product Category**: Product referencing nonexistent `cat: "ghost-category"` -> `PERMISSION_DENIED`.
 10. **Unbounded Array Attack**: Product `included` array with > 20 entries or non-string first element -> `PERMISSION_DENIED`.
 11. **Client-Forged Timestamp**: Payload passing client `Date` for `createdAt` / `updatedAt` instead of `request.time` -> `PERMISSION_DENIED`.
-12. **PII Listing Scrape on Admins**: Signed-in user attempting `getDocs(collection(db, 'admins'))` or reading `/settings/other` -> `PERMISSION_DENIED`.
+12. **PII Listing Scrape on Admins & Orders**: Non-admin user attempting `getDocs(collection(db, 'admins'))`, `getDocs(collection(db, 'orders'))`, or reading `/settings/other` -> `PERMISSION_DENIED`.
+13. **Order Status Shortcut Attack**: Customer creating `/orders/{id}` with `status: "Delivered"` instead of `"New"` -> `PERMISSION_DENIED`.

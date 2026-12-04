@@ -91,4 +91,4 @@ export type CustomerPage =
   | 'about'
   | 'contact';
 
-export type AdminTab = 'products' | 'categories' | 'deals' | 'settings' | 'security';
+export type AdminTab = 'orders' | 'products' | 'categories' | 'deals' | 'settings' | 'security';

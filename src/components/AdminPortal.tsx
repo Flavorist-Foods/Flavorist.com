@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   EmailAuthProvider,
   linkWithCredential,
@@ -18,16 +18,19 @@ import {
   AdminTab,
   CatalogItem,
   CategoryRecord,
+  OrderRecord,
+  OrderStatus,
   ProductPrices,
   ProductStatus,
   SiteSettings,
 } from '../types';
-import { IMAGES, getAdminPriceSummary } from '../store/catalog';
+import { IMAGES, getAdminPriceSummary, sanitizePhoneHref } from '../store/catalog';
 import {
   bulkUpdatePricesInFirestore,
   checkAdminAccess,
   createCategoryInFirestore,
   deleteCategoryInFirestore,
+  deleteOrderInFirestore,
   deleteProductInFirestore,
   ensureSelfAdminRecordInFirestore,
   fetchAllAdminStoreData,
@@ -37,6 +40,8 @@ import {
   saveProductInFirestore,
   saveSettingsInFirestore,
   seedFirestoreIfEmpty,
+  subscribeAdminOrders,
+  updateOrderStatusInFirestore,
 } from '../store/firestoreStore';
 import { processImageToWebpDataUrl, uploadProcessedImage } from '../utils/imageUpload';
 
@@ -47,12 +52,63 @@ interface AdminPortalProps {
 }
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
+  { id: 'orders', label: 'Orders' },
   { id: 'products', label: 'Products' },
   { id: 'categories', label: 'Categories' },
   { id: 'deals', label: 'Deals' },
   { id: 'settings', label: 'Basic Settings' },
   { id: 'security', label: 'Password' },
 ];
+
+const ORDER_STATUSES: OrderStatus[] = [
+  'New',
+  'Preparing',
+  'Out for Delivery',
+  'Delivered',
+  'Cancelled',
+];
+
+const ORDER_STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
+  New: 'bg-fire-red text-on-fire-red',
+  Preparing: 'bg-flame-yellow text-on-flame-yellow',
+  'Out for Delivery': 'bg-primary text-on-primary',
+  Delivered: 'bg-success text-on-success',
+  Cancelled: 'bg-surface-container text-outline',
+};
+
+function playOrderChime(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const playNote = (freq: number, startOffset: number, duration: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(0.001, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + duration);
+    };
+
+    playNote(880, 0, 0.18);
+    playNote(1174.66, 0.16, 0.28);
+    window.setTimeout(() => {
+      void ctx.close();
+    }, 800);
+  } catch {
+    // Ignore audio context autoplay blocks
+  }
+}
 
 const STATUS_LABELS: Record<ProductStatus, string> = {
   available: 'Available',
@@ -84,12 +140,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [authBusy, setAuthBusy] = useState(false);
 
   // Admin workspace data
-  const [activeTab, setActiveTab] = useState<AdminTab>('products');
+  const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Orders & live notification state
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'All' | OrderStatus>('All');
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
+  const [liveOrderAlert, setLiveOrderAlert] = useState<OrderRecord | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [deleteOrderTarget, setDeleteOrderTarget] = useState<OrderRecord | null>(null);
+  const seenOrderIdsRef = useRef<Set<string>>(new Set());
+  const ordersInitializedRef = useRef(false);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   // Products filter & quick-edit state
   const [searchQuery, setSearchQuery] = useState('');
@@ -245,6 +317,65 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   }, [firebaseUser, isAuthorizedAdmin, loadAdminData]);
 
+  // Live Orders Subscription + Notifications
+  useEffect(() => {
+    if (!firebaseUser || !isAuthorizedAdmin) {
+      setOrders([]);
+      seenOrderIdsRef.current = new Set();
+      ordersInitializedRef.current = false;
+      setLiveOrderAlert(null);
+      return;
+    }
+
+    const unsubscribe = subscribeAdminOrders(
+      (incomingOrders) => {
+        if (!ordersInitializedRef.current) {
+          seenOrderIdsRef.current = new Set(incomingOrders.map((o) => o.id));
+          ordersInitializedRef.current = true;
+          setOrders(incomingOrders);
+          const firstNew = incomingOrders.find((o) => o.status === 'New');
+          if (firstNew) {
+            setLiveOrderAlert(firstNew);
+          }
+          return;
+        }
+
+        const freshNewOrders = incomingOrders.filter(
+          (o) => !seenOrderIdsRef.current.has(o.id) && o.status === 'New'
+        );
+        incomingOrders.forEach((o) => seenOrderIdsRef.current.add(o.id));
+        setOrders(incomingOrders);
+
+        if (freshNewOrders.length > 0) {
+          const newest = freshNewOrders[0];
+          setLiveOrderAlert(newest);
+          onToast(`New Order #FLV-${newest.id} from ${newest.customerName}!`);
+          if (soundEnabledRef.current) {
+            playOrderChime();
+          }
+          if (
+            typeof window !== 'undefined' &&
+            'Notification' in window &&
+            window.Notification.permission === 'granted'
+          ) {
+            try {
+              new window.Notification(`New Flavorist Order #FLV-${newest.id}`, {
+                body: `${newest.customerName} · Rs. ${newest.total.toLocaleString()} (${newest.itemsSummary})`,
+              });
+            } catch {
+              // ignore notification failure
+            }
+          }
+        }
+      },
+      (err) => {
+        showBanner('error', err instanceof Error ? err.message : 'Failed to load live orders.');
+      }
+    );
+
+    return unsubscribe;
+  }, [firebaseUser, isAuthorizedAdmin, onToast, showBanner]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -265,7 +396,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     try {
       await signInWithEmailAndPassword(auth, trimmedEmail, loginPassword);
       setLoginPassword('');
-      setActiveTab('products');
+      setActiveTab('orders');
       setBanner(null);
     } catch (err) {
       setAuthError(formatFirebaseAuthError(err));
@@ -281,7 +412,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     try {
       await signInWithPopup(auth, googleProvider);
       setLoginPassword('');
-      setActiveTab('products');
+      setActiveTab('orders');
       setBanner(null);
     } catch (err) {
       setAuthError(formatFirebaseAuthError(err));
@@ -362,6 +493,58 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   }, [regularProducts, filterCat, searchQuery]);
 
   const dealItems = useMemo(() => products.filter((p) => p.isDeal), [products]);
+
+  const newOrdersCount = useMemo(
+    () => orders.filter((o) => o.status === 'New').length,
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderStatusFilter !== 'All' && o.status !== orderStatusFilter) return false;
+      if (
+        q &&
+        !o.customerName.toLowerCase().includes(q) &&
+        !o.phone.toLowerCase().includes(q) &&
+        !o.id.toLowerCase().includes(q) &&
+        !o.itemsSummary.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [orders, orderStatusFilter, orderSearchQuery]);
+
+  const handleUpdateOrderStatus = async (order: OrderRecord, nextStatus: OrderStatus) => {
+    setUpdatingOrderId(order.id);
+    try {
+      await updateOrderStatusInFirestore(order.id, nextStatus);
+      if (liveOrderAlert?.id === order.id && nextStatus !== 'New') {
+        setLiveOrderAlert(null);
+      }
+      showBanner('success', `Order #FLV-${order.id} marked as ${nextStatus}.`);
+    } catch (err) {
+      showBanner('error', err instanceof Error ? err.message : 'Failed to update order status.');
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const handleConfirmDeleteOrder = async () => {
+    if (!deleteOrderTarget) return;
+    const target = deleteOrderTarget;
+    try {
+      await deleteOrderInFirestore(target.id);
+      setDeleteOrderTarget(null);
+      if (liveOrderAlert?.id === target.id) {
+        setLiveOrderAlert(null);
+      }
+      showBanner('success', `Order #FLV-${target.id} deleted.`);
+    } catch (err) {
+      showBanner('error', err instanceof Error ? err.message : 'Could not delete order.');
+    }
+  };
 
   // Quick-Edit Price Save
   const handleQuickPriceSave = async (item: CatalogItem) => {
@@ -668,10 +851,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
       const existingDeal = editingDealId ? products.find((p) => p.id === editingDealId) : undefined;
       const maxSort = products.reduce((m, p) => Math.max(m, p.sortOrder ?? 0), 0);
+      const resolvedDealCat =
+        categories.find((c) => c.id === 'deals')?.id ||
+        categories.find((c) => c.name.toLowerCase() === 'deals')?.id ||
+        existingDeal?.cat ||
+        categories[0]?.id ||
+        'deals';
 
       await saveProductInFirestore(editingDealId, {
         name: dealName.trim(),
-        cat: 'deals',
+        cat: resolvedDealCat,
         img: imgUrl,
         prices: { base: Math.round(priceNum) },
         desc: included.join(' + ') || dealName.trim(),
@@ -1067,6 +1256,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
             {ADMIN_TABS.map((tab) => {
               const active = activeTab === tab.id;
+              const badgeCount = tab.id === 'orders' ? newOrdersCount : 0;
               return (
                 <button
                   key={tab.id}
@@ -1075,13 +1265,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     setActiveTab(tab.id);
                     setBanner(null);
                   }}
-                  className={`text-left px-4 py-2.5 lg:py-3 rounded-full font-label text-label-sm lg:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  className={`flex items-center justify-between gap-2 text-left px-4 py-2.5 lg:py-3 rounded-full font-label text-label-sm lg:text-label-lg whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     active
                       ? 'bg-primary text-on-primary'
                       : 'text-on-chocolate-dark hover:bg-secondary'
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {badgeCount > 0 && (
+                    <span
+                      className={`inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full text-label-sm tabular-nums ${
+                        active
+                          ? 'bg-chocolate-dark text-cream-gold'
+                          : 'bg-fire-red text-on-fire-red animate-pulse'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1125,6 +1326,50 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </button>
         </div>
 
+        {/* Live Order Notification Banner */}
+        {(liveOrderAlert || newOrdersCount > 0) && (
+          <div
+            role="alert"
+            className="rounded-xl bg-primary text-on-primary px-4 py-3 shadow-md ring-2 ring-flame-yellow flex flex-wrap items-center justify-between gap-3 page-enter"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-chocolate-dark text-cream-gold font-label text-label-sm shrink-0">
+                {newOrdersCount || 1}
+              </span>
+              <div className="flex flex-col">
+                <span className="font-headline text-title-md uppercase">
+                  {liveOrderAlert
+                    ? `New Order #FLV-${liveOrderAlert.id} · Rs. ${liveOrderAlert.total.toLocaleString()}`
+                    : `${newOrdersCount} New Order${newOrdersCount === 1 ? '' : 's'} Waiting`}
+                </span>
+                {liveOrderAlert && (
+                  <span className="font-body text-label-sm opacity-90">
+                    {liveOrderAlert.customerName} ({liveOrderAlert.phone}) · {liveOrderAlert.itemsSummary}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {activeTab !== 'orders' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('orders')}
+                  className="px-4 py-1.5 rounded-full bg-chocolate-dark text-cream-gold font-label text-label-sm cursor-pointer hover:bg-surface hover:text-secondary"
+                >
+                  View Orders
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLiveOrderAlert(null)}
+                className="underline font-label text-label-sm cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Status Banner */}
         {banner && (
           <div
@@ -1152,6 +1397,218 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </div>
         ) : (
           <>
+            {/* 0. LIVE ORDERS & NOTIFICATIONS */}
+            {activeTab === 'orders' && (
+              <div className="page-enter flex flex-col gap-gutter-lg">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="font-headline text-headline-lg-mobile lg:text-headline-xl text-cream-gold uppercase">
+                      Customer Orders
+                    </h1>
+                    <p className="font-body text-body-md text-surface-container-high/80">
+                      Orders placed at checkout appear here live with instant alerts.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !soundEnabled;
+                        setSoundEnabled(next);
+                        if (next) playOrderChime();
+                      }}
+                      className={`px-4 py-2 rounded-full font-label text-label-sm cursor-pointer transition-colors ${
+                        soundEnabled
+                          ? 'bg-success text-on-success'
+                          : 'bg-surface-container text-secondary'
+                      }`}
+                    >
+                      Sound Alerts: {soundEnabled ? 'ON' : 'OFF'}
+                    </button>
+                    {typeof window !== 'undefined' &&
+                      'Notification' in window &&
+                      window.Notification.permission === 'default' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const perm = await window.Notification.requestPermission();
+                              if (perm === 'granted') {
+                                showBanner('success', 'Browser desktop notifications enabled.');
+                              }
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="px-4 py-2 rounded-full bg-surface text-secondary font-label text-label-sm hover:bg-cream-gold cursor-pointer"
+                        >
+                          Enable Browser Alerts
+                        </button>
+                      )}
+                  </div>
+                </div>
+
+                {/* Order Status Filter Pills & Search */}
+                <div className="bg-surface text-on-surface rounded-xl p-gutter-md shadow-md flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(['All', ...ORDER_STATUSES] as const).map((statusOption) => {
+                      const count =
+                        statusOption === 'All'
+                          ? orders.length
+                          : orders.filter((o) => o.status === statusOption).length;
+                      const active = orderStatusFilter === statusOption;
+                      return (
+                        <button
+                          key={statusOption}
+                          type="button"
+                          onClick={() => setOrderStatusFilter(statusOption)}
+                          className={`px-3.5 py-1.5 rounded-full font-label text-label-sm cursor-pointer transition-colors whitespace-nowrap ${
+                            active
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface-container text-secondary hover:bg-cream-gold'
+                          }`}
+                        >
+                          {statusOption} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    type="search"
+                    value={orderSearchQuery}
+                    onChange={(e) => setOrderSearchQuery(e.target.value)}
+                    placeholder="Search orders by customer name, phone, order # or items..."
+                    aria-label="Search orders"
+                    className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2.5 text-on-surface focus:outline-2 focus:outline-primary"
+                  />
+                </div>
+
+                {/* Orders List */}
+                {filteredOrders.length === 0 ? (
+                  <div className="bg-surface text-on-surface rounded-xl p-gutter-xl text-center shadow-md">
+                    <p className="font-body text-body-lg text-outline">
+                      {orders.length === 0
+                        ? 'No orders yet. New customer orders placed from Checkout will appear here immediately.'
+                        : 'No orders match the current filter.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-gutter-md">
+                    {filteredOrders.map((order) => {
+                      const cleanWaDigits = order.phone.replace(/\D/g, '');
+                      const normalizedWa = cleanWaDigits.startsWith('0')
+                        ? `92${cleanWaDigits.slice(1)}`
+                        : cleanWaDigits;
+                      const waUrl = normalizedWa
+                        ? `https://wa.me/${normalizedWa}?text=${encodeURIComponent(
+                            `Assalam o Alaikum ${order.customerName}! Your Flavorist order #FLV-${order.id} (Rs. ${order.total.toLocaleString()}) status is: ${order.status}.`
+                          )}`
+                        : null;
+
+                      return (
+                        <article
+                          key={order.id}
+                          className={`bg-surface text-on-surface rounded-xl p-gutter-md shadow-md flex flex-col gap-3 ${
+                            order.status === 'New' ? 'ring-2 ring-fire-red' : ''
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-subtle pb-2.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-headline text-headline-md text-secondary uppercase">
+                                #FLV-{order.id}
+                              </span>
+                              <span
+                                className={`px-3 py-0.5 rounded-full font-label text-label-sm ${
+                                  ORDER_STATUS_BADGE_CLASS[order.status]
+                                }`}
+                              >
+                                {order.status}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-label text-label-sm uppercase">
+                                {order.mode === 'pickup' ? 'Pickup' : 'Delivery'}
+                              </span>
+                              <span className="font-body text-label-sm text-outline">
+                                {order.createdAt}
+                              </span>
+                            </div>
+
+                            <span className="font-title text-title-lg text-secondary tabular-nums">
+                              Rs. {order.total.toLocaleString()}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-md">
+                            <div className="flex flex-col gap-1">
+                              <p className="font-title text-title-md text-secondary">
+                                {order.customerName}
+                              </p>
+                              <a
+                                href={`tel:${sanitizePhoneHref(order.phone)}`}
+                                className="font-label text-label-lg text-primary hover:underline w-fit tabular-nums"
+                              >
+                                {order.phone}
+                              </a>
+                              <p className="font-body text-body-md text-outline">
+                                {order.address} · {order.area}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-col gap-1 rounded-lg bg-surface-container/70 p-3">
+                              <span className="font-label text-label-sm text-secondary uppercase">
+                                Items · {order.paymentMethod}
+                              </span>
+                              <p className="font-body text-body-md text-secondary">
+                                {order.itemsSummary}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {ORDER_STATUSES.map((st) => (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  disabled={updatingOrderId === order.id || order.status === st}
+                                  onClick={() => handleUpdateOrderStatus(order, st)}
+                                  className={`px-3 py-1.5 rounded-full font-label text-label-sm cursor-pointer transition-colors disabled:cursor-default ${
+                                    order.status === st
+                                      ? 'bg-secondary text-cream-gold'
+                                      : 'bg-surface-container text-secondary hover:bg-cream-gold'
+                                  }`}
+                                >
+                                  {st}
+                                </button>
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {waUrl && (
+                                <a
+                                  href={waUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-4 py-1.5 rounded-full bg-success text-on-success font-label text-label-sm hover:opacity-90"
+                                >
+                                  WhatsApp
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setDeleteOrderTarget(order)}
+                                className="px-4 py-1.5 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
             {/* 1. PRODUCTS & PRICING */}
             {activeTab === 'products' && (
               <div className="page-enter flex flex-col gap-gutter-lg">
@@ -2344,6 +2801,45 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             >
               Cancel
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Order Confirmation Popup */}
+      {deleteOrderTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-chocolate-dark/80 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-order-confirm-title"
+        >
+          <div className="modal-pop bg-surface text-on-surface rounded-xl p-gutter-lg max-w-sm w-full shadow-lg flex flex-col gap-gutter-md">
+            <h2
+              id="delete-order-confirm-title"
+              className="font-headline text-headline-md text-secondary uppercase"
+            >
+              Delete Order
+            </h2>
+            <p className="font-body text-body-md text-secondary">
+              Are you sure you want to delete order <strong>#FLV-{deleteOrderTarget.id}</strong> (
+              {deleteOrderTarget.customerName})?
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteOrderTarget(null)}
+                className="px-4 py-2 rounded-full bg-surface-container text-secondary font-label text-label-sm cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteOrder}
+                className="px-5 py-2 rounded-full bg-fire-red text-on-fire-red font-label text-label-sm cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}

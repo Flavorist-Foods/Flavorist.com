@@ -33,6 +33,8 @@ export const HomePage: React.FC<HomePageProps> = ({
     const src =
       idx === 0 && settings.heroBannerUrl
         ? settings.heroBannerUrl
+        : slide.keepOwnImage
+        ? slide.src
         : matched?.img || slide.src;
     return { ...slide, src };
   });

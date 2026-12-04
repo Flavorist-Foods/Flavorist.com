@@ -225,6 +225,81 @@
       },
       "required": ["uid", "email", "role", "addedBy", "createdAt", "updatedAt"]
     },
+    "Order": {
+      "title": "Order",
+      "description": "A customer food order placed from Checkout.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique order ID.",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "area": {
+          "type": "string",
+          "enum": ["Canal Gardens", "Other Area"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["delivery", "pickup"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Preparing", "Out for Delivery", "Delivered", "Cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "customerName",
+        "phone",
+        "address",
+        "area",
+        "mode",
+        "paymentMethod",
+        "itemsSummary",
+        "total",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "ConnectionCheck": {
       "title": "ConnectionCheck",
       "description": "Read-only connection health probe document.",
@@ -252,6 +327,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authorized admin role documents keyed by Firebase Auth UID."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders placed at Checkout; readable and manageable strictly by admins."
     },
     "/test/{docId}": {
       "schema": { "$ref": "#/entities/ConnectionCheck" },

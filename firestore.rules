@@ -134,6 +134,32 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'customerName', 'phone', 'address', 'area', 'mode',
+          'paymentMethod', 'itemsSummary', 'total', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerName', 'phone', 'address', 'area', 'mode',
+          'paymentMethod', 'itemsSummary', 'total', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() <= 80
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && data.area in ['Canal Gardens', 'Other Area']
+        && data.mode in ['delivery', 'pickup']
+        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 1000
+        && data.total is number && data.total >= 0 && data.total <= 1000000
+        && data.status in ['New', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Categories (public storefront menu metadata; admin write)
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId);
@@ -219,6 +245,26 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // Customer Orders (PII isolated: guests/customers may create valid 'New' orders; only admins can read/manage)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().status == 'New'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
     }
 
     // Startup connection probe

@@ -20,6 +20,8 @@ import { OperationType, db, handleFirestoreError } from '../firebase';
 import type {
   CatalogItem,
   CategoryRecord,
+  OrderRecord,
+  OrderStatus,
   ProductPrices,
   ProductStatus,
   SiteSettings,
@@ -745,5 +747,146 @@ export async function saveSettingsInFirestore(settings: SiteSettings): Promise<S
     return clean;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'settings/main');
+  }
+}
+
+const VALID_ORDER_STATUSES: OrderStatus[] = [
+  'New',
+  'Preparing',
+  'Out for Delivery',
+  'Delivered',
+  'Cancelled',
+];
+
+function formatOrderTimestamp(raw: unknown): string {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    'toDate' in raw &&
+    typeof (raw as { toDate: () => Date }).toDate === 'function'
+  ) {
+    const d = (raw as { toDate: () => Date }).toDate();
+    const diffMs = Date.now() - d.getTime();
+    if (diffMs >= 0 && diffMs < 60_000) return 'Just now';
+    if (diffMs >= 0 && diffMs < 3_600_000) {
+      const mins = Math.max(1, Math.floor(diffMs / 60_000));
+      return `${mins} min${mins === 1 ? '' : 's'} ago`;
+    }
+    return d.toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
+  return 'Just now';
+}
+
+export async function createOrderInFirestore(
+  input: Omit<OrderRecord, 'id' | 'status' | 'createdAt'>
+): Promise<OrderRecord> {
+  const id = `${String(Date.now()).slice(-4)}${String(Math.floor(10 + Math.random() * 90))}`;
+  const customerName = input.customerName.trim().slice(0, 120) || 'Customer';
+  const phone = input.phone.trim().slice(0, 40) || 'N/A';
+  const address = input.address.trim().slice(0, 300) || 'Shop 09 Pickup';
+  const area = input.area === 'Other Area' ? 'Other Area' : 'Canal Gardens';
+  const mode = input.mode === 'pickup' ? 'pickup' : 'delivery';
+  const paymentMethod = input.paymentMethod.trim().slice(0, 60) || 'Cash on Delivery';
+  const itemsSummary = input.itemsSummary.trim().slice(0, 1000) || 'Flavorist Order';
+  const total = Math.max(0, Math.min(1000000, Math.round(Number(input.total) || 0)));
+
+  try {
+    await setDoc(doc(db, 'orders', id), {
+      id,
+      customerName,
+      phone,
+      address,
+      area,
+      mode,
+      paymentMethod,
+      itemsSummary,
+      total,
+      status: 'New',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      id,
+      customerName,
+      phone,
+      address,
+      area,
+      mode,
+      paymentMethod,
+      itemsSummary,
+      total,
+      status: 'New',
+      createdAt: 'Just now',
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `orders/${id}`);
+  }
+}
+
+export function subscribeAdminOrders(
+  onOrders: (orders: OrderRecord[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const ordersQuery = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    ordersQuery,
+    (snap) => {
+      const orders: OrderRecord[] = snap.docs.map((d) => {
+        const data = d.data();
+        const rawStatus = String(data.status || 'New') as OrderStatus;
+        const status: OrderStatus = VALID_ORDER_STATUSES.includes(rawStatus)
+          ? rawStatus
+          : 'New';
+        return {
+          id: String(data.id || d.id),
+          customerName: String(data.customerName || ''),
+          phone: String(data.phone || ''),
+          address: String(data.address || ''),
+          area: data.area === 'Other Area' ? 'Other Area' : 'Canal Gardens',
+          mode: data.mode === 'pickup' ? 'pickup' : 'delivery',
+          paymentMethod: String(data.paymentMethod || 'Cash on Delivery'),
+          itemsSummary: String(data.itemsSummary || ''),
+          total: Number(data.total ?? 0),
+          status,
+          createdAt: formatOrderTimestamp(data.createdAt),
+        };
+      });
+      onOrders(orders);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'orders');
+      } catch (wrapped) {
+        onError?.(wrapped);
+      }
+    }
+  );
+}
+
+export async function updateOrderStatusInFirestore(
+  orderId: string,
+  status: OrderStatus
+): Promise<void> {
+  const nextStatus: OrderStatus = VALID_ORDER_STATUSES.includes(status) ? status : 'New';
+  try {
+    await updateDoc(doc(db, 'orders', orderId), {
+      status: nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `orders/${orderId}`);
+  }
+}
+
+export async function deleteOrderInFirestore(orderId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'orders', orderId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `orders/${orderId}`);
   }
 }

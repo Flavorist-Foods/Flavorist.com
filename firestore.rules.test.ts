@@ -103,4 +103,19 @@ export const DIRTY_DOZEN_PAYLOADS: AdversarialTestCase[] = [
     auth: { uid: 'user-1', email: 'customer@example.com', email_verified: true },
     expected: 'PERMISSION_DENIED',
   },
+  {
+    name: '13. Non-Admin Order List Scrape',
+    path: '/orders',
+    operation: 'list',
+    auth: { uid: 'user-1', email: 'customer@example.com', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    name: '14. Customer Order Status Shortcut Attack',
+    path: '/orders/999001',
+    operation: 'create',
+    auth: null,
+    payload: { id: '999001', status: 'Delivered', total: 0 },
+    expected: 'PERMISSION_DENIED',
+  },
 ];
