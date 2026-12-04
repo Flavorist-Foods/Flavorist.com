@@ -1,19 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EmailAuthProvider,
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updatePassword,
-  reauthenticateWithCredential,
   type User,
 } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { auth } from '../firebase';
 import {
   AdminTab,
   CatalogItem,
@@ -74,12 +72,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [isAuthorizedAdmin, setIsAuthorizedAdmin] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
-  const [isEmailSignupMode, setIsEmailSignupMode] = useState(false);
 
   // Auth form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [confirmSetupPassword, setConfirmSetupPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -170,25 +166,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const formatFirebaseAuthError = (err: unknown): string => {
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
-    if (code === 'auth/popup-closed-by-user') {
-      return 'Google sign-in popup was closed before completing.';
-    }
-    if (code === 'auth/unauthorized-domain') {
-      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
-      return `Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains to enable sign-in from this site.`;
-    }
     if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is not enabled in Firebase Console yet. Click "Continue with Google" above to sign in immediately, or enable Email/Password under Authentication -> Sign-in method.';
+      return 'Email/Password sign-in is not enabled in Firebase Console yet. Enable it under Authentication -> Sign-in method.';
     }
     if (
       code === 'auth/invalid-credential' ||
       code === 'auth/wrong-password' ||
       code === 'auth/user-not-found'
     ) {
-      return 'Incorrect email or password. Try "Forgot password?" or click "Continue with Google".';
-    }
-    if (code === 'auth/email-already-in-use') {
-      return 'An account with this email already exists. Switch to "Sign In" or reset your password.';
+      return 'Incorrect email or password. Try "Forgot password?" below.';
     }
     if (code === 'auth/weak-password') {
       return 'Password must be at least 6 characters long.';
@@ -246,22 +232,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   }, [firebaseUser, isAuthorizedAdmin, loadAdminData]);
 
-  const handleGoogleSignIn = async () => {
-    setAuthError('');
-    setAuthNotice('');
-    setAuthBusy(true);
-    try {
-      await signInWithPopup(auth, googleProvider);
-      setActiveTab('products');
-      setBanner(null);
-    } catch (err) {
-      setAuthError(formatFirebaseAuthError(err));
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleLoginOrSetup = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     setAuthNotice('');
@@ -272,33 +243,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return;
     }
 
-    if (isEmailSignupMode) {
-      if (loginPassword.length < 8) {
-        setAuthError('Password must be at least 8 characters long.');
-        return;
-      }
-      if (loginPassword !== confirmSetupPassword) {
-        setAuthError('Passwords do not match.');
-        return;
-      }
-    } else if (!loginPassword) {
+    if (!loginPassword) {
       setAuthError('Please enter your password.');
       return;
     }
 
     setAuthBusy(true);
     try {
-      if (isEmailSignupMode) {
-        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, loginPassword);
-        await sendEmailVerification(cred.user);
-        setAuthNotice(
-          `Verification link sent to ${trimmedEmail}. Please verify your email, then click "I've Verified — Refresh" (or use Continue with Google).`
-        );
-      } else {
-        await signInWithEmailAndPassword(auth, trimmedEmail, loginPassword);
-      }
+      await signInWithEmailAndPassword(auth, trimmedEmail, loginPassword);
       setLoginPassword('');
-      setConfirmSetupPassword('');
       setActiveTab('products');
       setBanner(null);
     } catch (err) {
@@ -834,8 +787,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </h1>
           <p className="font-body text-body-md text-outline">
             {needsVerification
-              ? `Signed in as ${firebaseUser.email}. Please verify your email inbox first, then refresh—or use "Continue with Google" for instant access.`
-              : `Signed in as ${firebaseUser.email || 'unknown user'}, which is not in the Flavorist admin list. Please sign in with your authorized Gmail (microsoftreward74025@gmail.com or basitraaja52@gmail.com).`}
+              ? `Signed in as ${firebaseUser.email}. Please check your inbox and click the verification link, then refresh.`
+              : `Signed in as ${firebaseUser.email || 'unknown user'}, which is not authorized for Flavorist Admin.`}
           </p>
           {authError && (
             <p
@@ -891,12 +844,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     );
   }
 
-  // Unauthenticated Screen: Google Sign-In + Email/Password
+  // Unauthenticated Screen: Simple Email + Password Login
   if (!firebaseUser) {
     return (
       <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
         <form
-          onSubmit={handleLoginOrSetup}
+          onSubmit={handleLogin}
           className="max-w-md w-full bg-surface text-on-surface rounded-xl p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-md page-enter"
         >
           <div className="flex flex-col items-center gap-2 text-center">
@@ -908,32 +861,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className="w-14 h-14 object-contain"
             />
             <h1 className="font-headline text-headline-lg text-secondary uppercase">
-              {isEmailSignupMode ? 'Create Admin Account' : 'Flavorist Admin Login'}
+              Flavorist Admin Login
             </h1>
-            <p className="font-body text-body-md text-outline">
-              Sign in from any browser with your authorized Gmail or Email &amp; Password.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={handleGoogleSignIn}
-            className="btn-proto w-full bg-secondary text-on-secondary font-label text-label-lg py-3.5 px-4 rounded-full cursor-pointer hover:bg-chocolate-dark flex items-center justify-center gap-2.5 disabled:opacity-60"
-          >
-            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-2.1H12z"
-              />
-            </svg>
-            <span>Continue with Google (Gmail)</span>
-          </button>
-
-          <div className="flex items-center gap-3 text-outline">
-            <span className="h-px flex-1 bg-outline-subtle" />
-            <span className="font-label text-label-sm uppercase">or Email &amp; Password</span>
-            <span className="h-px flex-1 bg-outline-subtle" />
           </div>
 
           <label className="flex flex-col gap-1">
@@ -945,7 +874,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 setLoginEmail(e.target.value);
                 if (authError) setAuthError('');
               }}
-              placeholder="microsoftreward74025@gmail.com"
+              placeholder="Enter Email"
               autoComplete="username"
               required
               className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-3 text-on-surface focus:outline-2 focus:outline-primary"
@@ -961,32 +890,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 setLoginPassword(e.target.value);
                 if (authError) setAuthError('');
               }}
-              placeholder={isEmailSignupMode ? 'Minimum 8 characters' : 'Enter password'}
-              autoComplete={isEmailSignupMode ? 'new-password' : 'current-password'}
+              placeholder="Enter password"
+              autoComplete="current-password"
               required
               className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-3 text-on-surface focus:outline-2 focus:outline-primary"
             />
           </label>
-
-          {isEmailSignupMode && (
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-secondary uppercase">
-                Confirm Password
-              </span>
-              <input
-                type="password"
-                value={confirmSetupPassword}
-                onChange={(e) => {
-                  setConfirmSetupPassword(e.target.value);
-                  if (authError) setAuthError('');
-                }}
-                placeholder="Re-enter password"
-                autoComplete="new-password"
-                required
-                className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-3 text-on-surface focus:outline-2 focus:outline-primary"
-              />
-            </label>
-          )}
 
           {authError && (
             <p
@@ -1011,35 +920,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             disabled={authBusy}
             className="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3.5 rounded-full cursor-pointer hover:bg-flame-yellow disabled:opacity-60"
           >
-            {authBusy
-              ? 'Please wait...'
-              : isEmailSignupMode
-              ? 'Create Account'
-              : 'Login with Email'}
+            {authBusy ? 'Please wait...' : 'Login'}
           </button>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-center">
-            {!isEmailSignupMode ? (
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                className="font-label text-label-sm text-outline hover:text-primary underline cursor-pointer"
-              >
-                Forgot password?
-              </button>
-            ) : (
-              <span />
-            )}
+          <div className="text-center">
             <button
               type="button"
-              onClick={() => {
-                setIsEmailSignupMode((v) => !v);
-                setAuthError('');
-                setAuthNotice('');
-              }}
-              className="font-label text-label-sm text-secondary hover:text-primary underline cursor-pointer"
+              onClick={handleForgotPassword}
+              className="font-label text-label-sm text-outline hover:text-primary underline cursor-pointer"
             >
-              {isEmailSignupMode ? 'Already have an account? Login' : 'First time with password? Create account'}
+              Forgot password?
             </button>
           </div>
 
