@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CatalogItem, CategoryRecord, FilterCategory } from '../types';
-import { IMAGES, getDisplayPrice } from '../store/catalog';
+import { IMAGES, getDisplayPrice, isItemVisibleToCustomers } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
 interface MenuPageProps {
@@ -20,7 +20,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 }) => {
   const [flyersOpen, setFlyersOpen] = useState(false);
 
-  const visibleItems = catalog.filter((item) => item.status !== 'hidden');
+  const visibleItems = catalog.filter((item) => isItemVisibleToCustomers(item));
   const filteredItems =
     activeCategory === 'all'
       ? visibleItems
@@ -78,89 +78,97 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         </div>
 
         {/* Mobile compact list cards & Desktop 3-column grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg">
-          {filteredItems.map((item) => {
-            const priceLabel = getDisplayPrice(item);
-            const hasSizes = item.prices.base === undefined;
-            const isOutOfStock = item.status === 'out_of_stock';
-            const ctaLabel = isOutOfStock
-              ? 'Out of Stock'
-              : item.isDeal
-              ? 'View Deal →'
-              : hasSizes
-              ? 'Select Size →'
-              : 'Select →';
-            const mobileCta = isOutOfStock
-              ? 'Out'
-              : item.isDeal
-              ? 'Deal'
-              : hasSizes
-              ? 'Size'
-              : 'Select';
+        {filteredItems.length === 0 ? (
+          <div className="bg-surface text-on-surface rounded-xl p-gutter-xl text-center shadow-md">
+            <p className="font-body text-body-lg text-outline">
+              No items available in this category right now.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm sm:gap-gutter-lg">
+            {filteredItems.map((item) => {
+              const priceLabel = getDisplayPrice(item);
+              const hasSizes = item.prices.base === undefined;
+              const isOutOfStock = item.status === 'out_of_stock';
+              const ctaLabel = isOutOfStock
+                ? 'Out of Stock'
+                : item.isDeal
+                ? 'View Deal →'
+                : hasSizes
+                ? 'Select Size →'
+                : 'Select →';
+              const mobileCta = isOutOfStock
+                ? 'Out'
+                : item.isDeal
+                ? 'Deal'
+                : hasSizes
+                ? 'Size'
+                : 'Select';
 
-            return (
-              <article
-                key={item.id}
-                onClick={() => onOpenProduct(item.name)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenProduct(item.name);
-                  }
-                }}
-                className={`card-proto cursor-pointer bg-surface text-on-surface rounded-xl overflow-hidden shadow-md grid grid-cols-12 sm:flex sm:flex-col sm:justify-between focus-visible:outline-2 focus-visible:outline-primary ${
-                  isOutOfStock ? 'opacity-80' : ''
-                }`}
-              >
-                <div className="col-span-4 h-24 sm:h-auto sm:aspect-[4/3] overflow-hidden img-skeleton">
-                  <FoodImage
-                    src={item.img}
-                    alt={item.name}
-                    width={480}
-                    height={358}
-                    className="card-zoom w-full h-full object-cover"
-                  />
-                </div>
-                <div className="col-span-8 p-3 sm:p-gutter-md flex sm:flex-col justify-between items-center sm:items-stretch gap-2 flex-1 min-w-0">
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <h2 className="font-headline text-headline-md text-secondary uppercase leading-tight">
-                      {item.name}
-                    </h2>
-                    <p className="hidden sm:block font-body text-body-md text-outline">{item.desc}</p>
-                    <span className="sm:hidden font-title text-title-md text-outline tabular-nums">
-                      {priceLabel}
-                    </span>
+              return (
+                <article
+                  key={item.id}
+                  onClick={() => onOpenProduct(item.name)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenProduct(item.name);
+                    }
+                  }}
+                  className={`card-proto cursor-pointer bg-surface text-on-surface rounded-xl overflow-hidden shadow-md grid grid-cols-12 sm:flex sm:flex-col sm:justify-between focus-visible:outline-2 focus-visible:outline-primary ${
+                    isOutOfStock ? 'opacity-80' : ''
+                  }`}
+                >
+                  <div className="col-span-4 h-24 sm:h-auto sm:aspect-[4/3] overflow-hidden img-skeleton">
+                    <FoodImage
+                      src={item.img}
+                      alt={item.name}
+                      width={480}
+                      height={358}
+                      className="card-zoom w-full h-full object-cover"
+                    />
                   </div>
-                  <div className="flex items-center justify-between sm:pt-2 shrink-0">
-                    <span className="hidden sm:inline font-title text-title-lg text-secondary tabular-nums">
-                      {priceLabel}
-                    </span>
-                    <span
-                      className={`sm:hidden px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${
-                        isOutOfStock
-                          ? 'bg-surface-container text-outline'
-                          : 'bg-primary text-on-primary'
-                      }`}
-                    >
-                      {mobileCta}
-                    </span>
-                    <span
-                      className={`hidden sm:inline font-label text-label-sm px-4 py-1.5 rounded-full whitespace-nowrap ${
-                        isOutOfStock
-                          ? 'bg-surface-container text-outline'
-                          : 'bg-primary text-on-primary'
-                      }`}
-                    >
-                      {ctaLabel}
-                    </span>
+                  <div className="col-span-8 p-3 sm:p-gutter-md flex sm:flex-col justify-between items-center sm:items-stretch gap-2 flex-1 min-w-0">
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <h2 className="font-headline text-headline-md text-secondary uppercase leading-tight">
+                        {item.name}
+                      </h2>
+                      <p className="hidden sm:block font-body text-body-md text-outline">{item.desc}</p>
+                      <span className="sm:hidden font-title text-title-md text-outline tabular-nums">
+                        {priceLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between sm:pt-2 shrink-0">
+                      <span className="hidden sm:inline font-title text-title-lg text-secondary tabular-nums">
+                        {priceLabel}
+                      </span>
+                      <span
+                        className={`sm:hidden px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap ${
+                          isOutOfStock
+                            ? 'bg-surface-container text-outline'
+                            : 'bg-primary text-on-primary'
+                        }`}
+                      >
+                        {mobileCta}
+                      </span>
+                      <span
+                        className={`hidden sm:inline font-label text-label-sm px-4 py-1.5 rounded-full whitespace-nowrap ${
+                          isOutOfStock
+                            ? 'bg-surface-container text-outline'
+                            : 'bg-primary text-on-primary'
+                        }`}
+                      >
+                        {ctaLabel}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Official Printed Menu Flyers Modal */}

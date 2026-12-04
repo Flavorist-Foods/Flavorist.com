@@ -9,8 +9,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onCustomerSignIn,
   onEnterAdminLogin,
 }) => {
-  const [email, setEmail] = useState('usman@lahore.pk');
-  const [password, setPassword] = useState('••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,13 +47,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         >
           Sign In
         </button>
-        <div className="border-t border-outline-subtle pt-gutter-sm text-center">
+        <div className="border-t border-outline-subtle pt-gutter-sm flex flex-col gap-2 text-center">
           <button
             type="button"
             onClick={onEnterAdminLogin}
-            className="font-label text-label-lg text-outline hover:text-secondary underline cursor-pointer"
+            className="btn-proto w-full bg-secondary text-cream-gold font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-chocolate-dark"
           >
-            Login as Admin →
+            Open Admin Panel →
           </button>
         </div>
       </form>

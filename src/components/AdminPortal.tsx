@@ -1,17 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EmailAuthProvider,
+  linkWithCredential,
   onAuthStateChanged,
   reauthenticateWithCredential,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updatePassword,
   type User,
 } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth, googleProvider } from '../firebase';
 import {
   AdminTab,
   CatalogItem,
@@ -20,7 +22,7 @@ import {
   ProductStatus,
   SiteSettings,
 } from '../types';
-import { getAdminPriceSummary } from '../store/catalog';
+import { IMAGES, getAdminPriceSummary } from '../store/catalog';
 import {
   bulkUpdatePricesInFirestore,
   checkAdminAccess,
@@ -167,14 +169,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
     if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is not enabled in Firebase Console yet. Enable it under Authentication -> Sign-in method.';
+      return 'Email/Password login is not enabled in Firebase Console yet. Click "Continue with Google (Gmail)" below to open the Admin Panel immediately.';
     }
     if (
       code === 'auth/invalid-credential' ||
       code === 'auth/wrong-password' ||
       code === 'auth/user-not-found'
     ) {
-      return 'Incorrect email or password. Try "Forgot password?" below.';
+      return 'Incorrect email or password. Try "Forgot password?" or sign in with Google below.';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Google sign-in window was closed. Please try again.';
+    }
+    if (code === 'auth/popup-blocked') {
+      return 'Browser blocked the sign-in popup. Please allow popups and try again.';
+    }
+    if (code === 'auth/unauthorized-domain') {
+      return 'This domain must be added in Firebase Console → Authentication → Settings → Authorized domains.';
     }
     if (code === 'auth/weak-password') {
       return 'Password must be at least 6 characters long.';
@@ -251,6 +262,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setAuthBusy(true);
     try {
       await signInWithEmailAndPassword(auth, trimmedEmail, loginPassword);
+      setLoginPassword('');
+      setActiveTab('products');
+      setBanner(null);
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    setAuthBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
       setLoginPassword('');
       setActiveTab('products');
       setBanner(null);
@@ -391,7 +418,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setProdM(defaultCat === 'pizza' ? '1000' : '');
     setProdL(defaultCat === 'pizza' ? '1400' : '');
     setProdStatus('available');
-    setProdImgPreview(products[0]?.img || './assets/opt/brand_logo.webp');
+    setProdImgPreview(products[0]?.img || IMAGES.brandLogo);
     setProdPendingDataUrl(null);
     setProductModalOpen(true);
   };
@@ -599,7 +626,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setDealActive(true);
     setDealStartDate('');
     setDealEndDate('');
-    setDealImgPreview(dealItems[0]?.img || products[0]?.img || './assets/opt/brand_logo.webp');
+    setDealImgPreview(dealItems[0]?.img || products[0]?.img || IMAGES.brandLogo);
     setDealPendingDataUrl(null);
     setDealModalOpen(true);
   };
@@ -754,6 +781,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
+  const handleLinkPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser || !firebaseUser.email) return;
+    if (newPwd.length < 8) {
+      showBanner('error', 'Password must be at least 8 characters.');
+      return;
+    }
+    if (newPwd !== confirmNewPwd) {
+      showBanner('error', 'Passwords do not match.');
+      return;
+    }
+    setSavingPwd(true);
+    try {
+      const credential = EmailAuthProvider.credential(firebaseUser.email, newPwd);
+      await linkWithCredential(firebaseUser, credential);
+      setNewPwd('');
+      setConfirmNewPwd('');
+      showBanner('success', `Password set! You can now also sign in with ${firebaseUser.email} and this password.`);
+    } catch (err) {
+      showBanner('error', formatFirebaseAuthError(err));
+    } finally {
+      setSavingPwd(false);
+    }
+  };
+
   const hasPasswordProvider = Boolean(
     firebaseUser?.providerData?.some((p) => p.providerId === 'password')
   );
@@ -776,7 +828,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
         <div className="max-w-md w-full bg-surface text-on-surface rounded-xl p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-md text-center page-enter">
           <img
-            src={settings?.logoUrl || './assets/opt/brand_logo.webp'}
+            src={settings?.logoUrl || IMAGES.brandLogo}
             width={56}
             height={56}
             alt="Flavorist Logo"
@@ -844,7 +896,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     );
   }
 
-  // Unauthenticated Screen: Simple Email + Password Login
+  // Unauthenticated Screen: Simple Email + Password Login (with Google fallback)
   if (!firebaseUser) {
     return (
       <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
@@ -854,7 +906,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         >
           <div className="flex flex-col items-center gap-2 text-center">
             <img
-              src={settings?.logoUrl || './assets/opt/brand_logo.webp'}
+              src={settings?.logoUrl || IMAGES.brandLogo}
               width={56}
               height={56}
               alt="Flavorist Logo"
@@ -933,6 +985,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </button>
           </div>
 
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-outline-subtle" />
+            <span className="font-label text-label-sm text-outline uppercase">or</span>
+            <span className="h-px flex-1 bg-outline-subtle" />
+          </div>
+
+          <button
+            type="button"
+            disabled={authBusy}
+            onClick={handleGoogleLogin}
+            className="btn-proto w-full bg-surface-container text-secondary border border-outline-subtle font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-cream-gold disabled:opacity-60 flex items-center justify-center gap-2.5"
+          >
+            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#EA4335"
+                d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.79 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.91 6.16-4.91z"
+              />
+              <path
+                fill="#4285F4"
+                d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.7 2.87c2.16-2 3.72-4.94 3.72-8.69z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.7-2.87c-1.07.72-2.44 1.19-4.23 1.19-2.86 0-5.29-2.31-6.16-4.91H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              />
+            </svg>
+            <span>Continue with Google (Gmail)</span>
+          </button>
+
           <button
             type="button"
             onClick={onExitToStorefront}
@@ -953,7 +1038,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <img
-                src={settings?.logoUrl || './assets/opt/brand_logo.webp'}
+                src={settings?.logoUrl || IMAGES.brandLogo}
                 width={44}
                 height={44}
                 alt="Flavorist Logo"
@@ -1761,10 +1846,46 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       </button>
                     </form>
                   ) : (
-                    <p className="font-body text-body-md text-outline">
-                      You are signed in with your Google Account ({adminEmail}). No separate
-                      Flavorist password is needed—your Google login works across any browser.
-                    </p>
+                    <form onSubmit={handleLinkPassword} className="flex flex-col gap-gutter-md">
+                      <p className="font-body text-body-md text-outline">
+                        You are signed in with Google ({adminEmail}). Want to also sign in with a
+                        password? Set a password below (requires Email/Password enabled in Firebase
+                        Console):
+                      </p>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-secondary uppercase">
+                          New Password (min 8 characters)
+                        </span>
+                        <input
+                          type="password"
+                          value={newPwd}
+                          onChange={(e) => setNewPwd(e.target.value)}
+                          placeholder="Enter new password"
+                          required
+                          className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2.5 text-on-surface"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-secondary uppercase">
+                          Confirm Password
+                        </span>
+                        <input
+                          type="password"
+                          value={confirmNewPwd}
+                          onChange={(e) => setConfirmNewPwd(e.target.value)}
+                          placeholder="Confirm password"
+                          required
+                          className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-2.5 text-on-surface"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={savingPwd}
+                        className="btn-proto bg-primary text-on-primary font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-flame-yellow"
+                      >
+                        {savingPwd ? 'Saving Password...' : 'Set Password for Email Login'}
+                      </button>
+                    </form>
                   )}
                 </div>
               </div>

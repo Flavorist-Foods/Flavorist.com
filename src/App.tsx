@@ -14,6 +14,7 @@ import {
   INITIAL_CATALOG,
   INITIAL_CATEGORIES,
   formatWhatsAppUrl,
+  isDealActiveNow,
 } from './store/catalog';
 import { subscribeStorefront } from './store/firestoreStore';
 import { CustomerHeader } from './components/CustomerHeader';
@@ -152,7 +153,7 @@ export default function App() {
   );
 
   const handleOpenDeals = useCallback(() => {
-    const activeDeals = catalog.filter((x) => x.isDeal && x.status === 'available');
+    const activeDeals = catalog.filter((x) => isDealActiveNow(x));
     if (activeDeals.length === 1) {
       openProductByName(activeDeals[0].name);
     } else {
@@ -352,7 +353,11 @@ export default function App() {
             {page === 'contact' && <ContactPage settings={settings} onToast={showToast} />}
           </main>
 
-          <CustomerFooter settings={settings} onToast={showToast} />
+          <CustomerFooter
+            settings={settings}
+            onToast={showToast}
+            onOpenAdmin={enterAdminMode}
+          />
 
           {/* Floating WhatsApp Button */}
           <a

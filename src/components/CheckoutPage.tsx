@@ -21,9 +21,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   onPlaceOrder,
 }) => {
   const [mode, setMode] = useState<'delivery' | 'pickup'>('delivery');
-  const [customerName, setCustomerName] = useState('Usman Raza');
-  const [phone, setPhone] = useState('0301 4455667');
-  const [address, setAddress] = useState('House 42, Street 4, AA Block, Canal Gardens');
+  const [customerName, setCustomerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [area, setArea] = useState<'Canal Gardens' | 'Other Area'>('Canal Gardens');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash on Delivery');

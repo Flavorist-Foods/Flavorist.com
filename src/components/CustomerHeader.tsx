@@ -75,7 +75,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             Contact
           </button>
           <button type="button" onClick={() => onNavigate('login')} className={navItemClass('login')}>
-            Login
+            Login / Admin
           </button>
         </nav>
 

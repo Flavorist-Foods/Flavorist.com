@@ -5,6 +5,8 @@ import {
   HERO_SLIDES,
   POPULAR_ITEM_NAMES,
   getDisplayPrice,
+  isDealActiveNow,
+  isItemVisibleToCustomers,
 } from '../store/catalog';
 import { FoodImage } from './FoodImage';
 
@@ -45,9 +47,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     return () => window.clearInterval(revTimer);
   }, []);
 
-  const dealItems = catalog.filter((item) => item.isDeal && item.status === 'available');
+  const dealItems = catalog.filter((item) => isDealActiveNow(item));
   const popularItems = POPULAR_ITEM_NAMES.map((name) =>
-    catalog.find((item) => item.name === name && item.status !== 'hidden')
+    catalog.find((item) => item.name === name && isItemVisibleToCustomers(item))
   ).filter((item): item is CatalogItem => Boolean(item));
 
   const scrollPopular = (offset: number) => {
@@ -140,7 +142,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 type="button"
                 onClick={() => {
                   setDeferredSlidesReady(true);
-                  setHeroIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+                  setHeroIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
                 }}
                 aria-label="Previous slide"
                 className="btn-proto absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-chocolate-dark/85 text-cream-gold flex items-center justify-center cursor-pointer"
@@ -154,7 +156,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 type="button"
                 onClick={() => {
                   setDeferredSlidesReady(true);
-                  setHeroIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+                  setHeroIdx((prev) => (prev + 1) % heroSlides.length);
                 }}
                 aria-label="Next slide"
                 className="btn-proto absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-chocolate-dark/85 text-cream-gold flex items-center justify-center cursor-pointer"
@@ -165,7 +167,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
 
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2">
-                {HERO_SLIDES.map((slide, idx) => (
+                {heroSlides.map((slide, idx) => (
                   <button
                     key={slide.alt}
                     type="button"
@@ -186,58 +188,60 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Deals Horizontal Carousel (Orange Band) */}
-      <section className="bg-primary text-on-primary py-section-sm lg:py-section">
-        <div className="max-w-7xl mx-auto px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="font-script text-script-md text-secondary">Hot Combo</span>
-              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-xl text-on-primary uppercase">
-                Special Deal
-              </h2>
+      {dealItems.length > 0 && (
+        <section className="bg-primary text-on-primary py-section-sm lg:py-section">
+          <div className="max-w-7xl mx-auto px-page-margin lg:px-gutter-xl flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-script text-script-md text-secondary">Hot Combo</span>
+                <h2 className="font-headline text-headline-lg-mobile lg:text-headline-xl text-on-primary uppercase">
+                  Special Deal
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex gap-gutter-md lg:gap-gutter-lg overflow-x-auto pb-2 scroll-smooth">
+              {dealItems.map((deal) => (
+                <article
+                  key={deal.id}
+                  onClick={() => onOpenProduct(deal.name)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenProduct(deal.name);
+                    }
+                  }}
+                  className="card-proto cursor-pointer min-w-[280px] max-w-md w-full bg-surface text-on-surface rounded-xl overflow-hidden shadow-md ring-4 ring-flame-yellow focus-visible:outline-2 focus-visible:outline-secondary"
+                >
+                  <div className="aspect-[4/3] overflow-hidden img-skeleton">
+                    <FoodImage
+                      src={deal.img}
+                      alt={deal.name}
+                      width={480}
+                      height={358}
+                      className="card-zoom w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-gutter-md lg:p-gutter-lg flex flex-col gap-2">
+                    <h3 className="font-headline text-headline-md text-secondary uppercase">{deal.name}</h3>
+                    <p className="font-body text-body-md text-outline">{deal.desc}</p>
+                    <div className="flex items-center justify-between pt-2">
+                      <span className="font-title text-title-lg text-secondary tabular-nums">
+                        {getDisplayPrice(deal)}
+                      </span>
+                      <span className="bg-primary text-on-primary font-label text-label-sm px-4 py-1.5 rounded-full whitespace-nowrap">
+                        View Deal →
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
-
-          <div className="flex gap-gutter-md lg:gap-gutter-lg overflow-x-auto pb-2 scroll-smooth">
-            {dealItems.map((deal) => (
-              <article
-                key={deal.id}
-                onClick={() => onOpenProduct(deal.name)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenProduct(deal.name);
-                  }
-                }}
-                className="card-proto cursor-pointer min-w-[280px] max-w-md w-full bg-surface text-on-surface rounded-xl overflow-hidden shadow-md ring-4 ring-flame-yellow focus-visible:outline-2 focus-visible:outline-secondary"
-              >
-                <div className="aspect-[4/3] overflow-hidden img-skeleton">
-                  <FoodImage
-                    src={deal.img}
-                    alt={deal.name}
-                    width={480}
-                    height={358}
-                    className="card-zoom w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-gutter-md lg:p-gutter-lg flex flex-col gap-2">
-                  <h3 className="font-headline text-headline-md text-secondary uppercase">{deal.name}</h3>
-                  <p className="font-body text-body-md text-outline">{deal.desc}</p>
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="font-title text-title-lg text-secondary tabular-nums">
-                      {getDisplayPrice(deal)}
-                    </span>
-                    <span className="bg-primary text-on-primary font-label text-label-sm px-4 py-1.5 rounded-full whitespace-nowrap">
-                      View Deal →
-                    </span>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Popular Items Horizontal Slider (Chocolate Band) */}
       <section className="bg-secondary text-on-secondary py-section-sm lg:py-section">

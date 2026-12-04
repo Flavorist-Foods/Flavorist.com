@@ -116,3 +116,26 @@ export function formatWhatsAppUrl(whatsapp: string): string {
   const normalized = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
   return `https://wa.me/${normalized}?text=Hi!%20Flavorist`;
 }
+
+export function getTodayLocalYmd(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function isDealWithinSchedule(item: CatalogItem, todayYmd = getTodayLocalYmd()): boolean {
+  if (!item.isDeal) return true;
+  if (item.startDate && todayYmd < item.startDate) return false;
+  if (item.endDate && todayYmd > item.endDate) return false;
+  return true;
+}
+
+export function isItemVisibleToCustomers(item: CatalogItem): boolean {
+  return item.status !== 'hidden' && isDealWithinSchedule(item);
+}
+
+export function isDealActiveNow(item: CatalogItem): boolean {
+  return Boolean(item.isDeal) && item.status === 'available' && isDealWithinSchedule(item);
+}
