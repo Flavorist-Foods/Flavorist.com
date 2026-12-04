@@ -44,6 +44,7 @@ import { LoginPage } from './components/LoginPage';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPortal } from './components/AdminPortal';
+import { OfflineIndicator } from './components/PWAPrompt';
 
 const CART_STORAGE_KEY = 'flavorist_cart_v1';
 
@@ -607,6 +608,8 @@ export default function App() {
           {toastMsg}
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

@@ -10,9 +10,8 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies unbundled root PWA files (manifest.json, service-worker.js, icons/)
+      // and src/assets into dist/ so GitHub Pages & production builds resolve relative paths cleanly.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -20,11 +19,44 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
+          const rootDir = import.meta.dirname;
+          const distDir = path.resolve(rootDir, 'dist');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+          if (fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          for (const file of ['manifest.json', 'service-worker.js']) {
+            const srcFile = path.resolve(rootDir, file);
+            const distFile = path.resolve(distDir, file);
+            if (fs.existsSync(srcFile)) {
+              fs.copyFileSync(srcFile, distFile);
+            }
+          }
+          const srcIcons = path.resolve(rootDir, 'icons');
+          const distIcons = path.resolve(distDir, 'icons');
+          if (fs.existsSync(srcIcons)) {
+            fs.cpSync(srcIcons, distIcons, {recursive: true, force: true});
+          }
+          const distIndexHtml = path.resolve(distDir, 'index.html');
+          if (fs.existsSync(distIndexHtml)) {
+            const updatedHtml = fs
+              .readFileSync(distIndexHtml, 'utf8')
+              .replace(/href="\.\/assets\/manifest-[^"]+\.json"/g, 'href="manifest.json"')
+              .replace(/href="\.\/assets\/icon-192-[^"]+\.png"/g, 'href="icons/icon-192.png"');
+            fs.writeFileSync(distIndexHtml, updatedHtml, 'utf8');
+          }
+          // Clean up any hashed manifest/icon duplicates emitted into dist/assets/
+          const distBuiltAssets = path.resolve(distDir, 'assets');
+          if (fs.existsSync(distBuiltAssets)) {
+            for (const entry of fs.readdirSync(distBuiltAssets)) {
+              if (/^(?:manifest-.*\.json|icon-192-.*\.png)$/.test(entry)) {
+                fs.unlinkSync(path.resolve(distBuiltAssets, entry));
+              }
+            }
           }
         },
       },

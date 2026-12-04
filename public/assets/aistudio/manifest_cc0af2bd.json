@@ -1,0 +1,21 @@
+{
+  "id": "/Flavorist.com/",
+  "name": "Flavorist Foods",
+  "short_name": "Flavorist",
+  "description": "Fast, Fresh & Delicious pizzas, burgers, shawarma, and fried items from Shop 09, AA Block Mkt, Canal Gardens, Lahore.",
+  "start_url": "/Flavorist.com/",
+  "scope": "/Flavorist.com/",
+  "lang": "en",
+  "dir": "ltr",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b120a",
+  "theme_color": "#2b120a",
+  "categories": ["food", "shopping"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

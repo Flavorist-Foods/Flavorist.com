@@ -9,6 +9,14 @@
     <meta property="og:description" content="Fast, Fresh &amp; Delicious pizzas, burgers, shawarma, and fried items from Shop 09, AA Block Mkt, Canal Gardens, Lahore." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#2b120a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Flavorist" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -23,6 +31,13 @@
   </head>
   <body class="bg-secondary text-on-secondary font-body antialiased min-h-screen flex flex-col">
     <div id="root" class="min-h-screen flex flex-col"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="src/main.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('service-worker.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

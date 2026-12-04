@@ -1,6 +1,7 @@
 import React from 'react';
 import { CustomerPage, FilterCategory, SiteSettings } from '../types';
 import { IMAGES } from '../store/catalog';
+import { PWAInstallButton } from './PWAPrompt';
 
 interface CustomerHeaderProps {
   activeNav: string;
@@ -241,6 +242,9 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
           >
             {accountLabel}
           </button>
+          <div className="pt-1 pb-2">
+            <PWAInstallButton compact />
+          </div>
         </nav>
       )}
     </header>
