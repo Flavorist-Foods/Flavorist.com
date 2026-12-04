@@ -15,6 +15,7 @@ import {
   INITIAL_CATEGORIES,
   formatWhatsAppUrl,
 } from './store/catalog';
+import { subscribeStorefront } from './store/firestoreStore';
 import { CustomerHeader } from './components/CustomerHeader';
 import { CustomerFooter } from './components/CustomerFooter';
 import { HomePage } from './components/HomePage';
@@ -30,7 +31,9 @@ import { AdminPortal } from './components/AdminPortal';
 
 function isAdminPath(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.location.pathname.replace(/\/+$/, '').endsWith('/admin');
+  const hash = window.location.hash.replace(/\/+$/, '').toLowerCase();
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  return hash === '#/admin' || path.endsWith('/admin');
 }
 
 export default function App() {
@@ -62,38 +65,38 @@ export default function App() {
   }, []);
 
   const refreshStore = useCallback(async () => {
-    try {
-      const res = await fetch('/api/store');
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        categories?: CategoryRecord[];
-        products?: CatalogItem[];
-        settings?: SiteSettings;
-      };
-      if (Array.isArray(data.categories) && data.categories.length > 0) {
-        setCategories(data.categories);
-      }
-      if (Array.isArray(data.products)) {
-        setCatalog(data.products);
-      }
-      if (data.settings) {
-        setSettings(data.settings);
-      }
-    } catch {
-      // Keep fallback seed data if API is unavailable (e.g. static build preview)
-    }
+    // Storefront stays synced live via Firestore onSnapshot subscriptions
   }, []);
 
   useEffect(() => {
-    refreshStore();
-  }, [refreshStore]);
+    let hasSeededSettings = false;
+    const unsubscribe = subscribeStorefront((update) => {
+      if (typeof update.hasSeededSettings === 'boolean') {
+        hasSeededSettings = update.hasSeededSettings;
+      }
+      if (update.categories && (hasSeededSettings || update.categories.length > 0)) {
+        setCategories(update.categories);
+      }
+      if (update.products && (hasSeededSettings || update.products.length > 0)) {
+        setCatalog(update.products);
+      }
+      if (update.settings) {
+        setSettings(update.settings);
+      }
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
-    const onPopState = () => {
+    const onRouteChange = () => {
       setInAdminMode(isAdminPath());
     };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onRouteChange);
+    window.addEventListener('hashchange', onRouteChange);
+    return () => {
+      window.removeEventListener('popstate', onRouteChange);
+      window.removeEventListener('hashchange', onRouteChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -105,18 +108,25 @@ export default function App() {
   const enterAdminMode = useCallback(() => {
     setInAdminMode(true);
     setMobileMenuOpen(false);
-    if (!isAdminPath()) {
-      window.history.pushState({}, '', '/admin');
+    if (window.location.hash.replace(/\/+$/, '').toLowerCase() !== '#/admin') {
+      window.location.hash = '#/admin';
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const clearAdminUrl = useCallback(() => {
+    if (window.location.pathname.replace(/\/+$/, '').toLowerCase().endsWith('/admin')) {
+      const cleanPath = window.location.pathname.replace(/\/admin\/?$/i, '/') || '/';
+      window.history.pushState({}, '', cleanPath);
+    } else if (window.location.hash.replace(/\/+$/, '').toLowerCase() === '#/admin') {
+      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+    }
   }, []);
 
   const navigateCustomer = useCallback(
     (nextPage: CustomerPage, subcat?: FilterCategory) => {
       setInAdminMode(false);
-      if (isAdminPath()) {
-        window.history.pushState({}, '', '/');
-      }
+      clearAdminUrl();
       setMobileMenuOpen(false);
       setPage(nextPage);
       if (nextPage === 'menu') {
@@ -124,7 +134,7 @@ export default function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    []
+    [clearAdminUrl]
   );
 
   const openProductByName = useCallback(
@@ -132,15 +142,13 @@ export default function App() {
       const found = catalog.find((x) => x.name === itemName) ?? catalog[0];
       if (!found) return;
       setInAdminMode(false);
-      if (isAdminPath()) {
-        window.history.pushState({}, '', '/');
-      }
+      clearAdminUrl();
       setMobileMenuOpen(false);
       setActiveProduct(found);
       setPage('product');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [catalog]
+    [catalog, clearAdminUrl]
   );
 
   const handleOpenDeals = useCallback(() => {

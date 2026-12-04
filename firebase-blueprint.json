@@ -1,0 +1,261 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "A Flavorist menu category shown in tabs and navigation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique category identifier slug.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for the category.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display order index."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "name", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A Flavorist menu item or combo deal.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique product identifier slug.",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display title of the product or deal.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cat": {
+          "type": "string",
+          "description": "Category ID reference.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "img": {
+          "type": "string",
+          "description": "Relative asset path or compact WebP data URL.",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "prices": {
+          "type": "object",
+          "description": "Price map supporting base or S/M/L size pricing."
+        },
+        "desc": {
+          "type": "string",
+          "description": "Short item description.",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "description": "Visibility and stock availability status.",
+          "enum": ["available", "out_of_stock", "hidden"]
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Convenience boolean matching status === 'available'."
+        },
+        "isDeal": {
+          "type": "boolean",
+          "description": "Whether the item is a combo deal."
+        },
+        "included": {
+          "type": "array",
+          "description": "List of included items for deals."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Optional deal start date (YYYY-MM-DD).",
+          "maxLength": 32
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Optional deal end date (YYYY-MM-DD).",
+          "maxLength": 32
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Sort position within the menu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "cat",
+        "img",
+        "prices",
+        "desc",
+        "status",
+        "available",
+        "isDeal",
+        "included",
+        "startDate",
+        "endDate",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public storefront contact info, delivery flag, logo, and hero banner.",
+      "type": "object",
+      "properties": {
+        "phone1": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "phone2": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "openingHours": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "heroBannerUrl": {
+          "type": "string",
+          "maxLength": 450000
+        },
+        "freeDelivery": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "phone1",
+        "phone2",
+        "whatsapp",
+        "address",
+        "openingHours",
+        "logoUrl",
+        "heroBannerUrl",
+        "freeDelivery",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "ConnectionCheck": {
+      "title": "ConnectionCheck",
+      "description": "Read-only connection health probe document.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Storefront food categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront menu products and combo deals."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Singleton site settings document at settings/main."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin role documents keyed by Firebase Auth UID."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionCheck" },
+      "description": "Startup Firestore connection probe at test/connection."
+    }
+  }
+}

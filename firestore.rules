@@ -1,0 +1,228 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdminEmail() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'microsoftreward74025@gmail.com' ||
+        request.auth.token.email == 'basitraaja52@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Pillar 2: Standalone Validation Blueprints
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'sortOrder', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPriceMap(prices) {
+      return prices is map
+        && prices.keys().hasOnly(['base', 'S', 'M', 'L'])
+        && prices.keys().size() >= 1
+        && (!('base' in prices) || (prices.base is number && prices.base >= 0 && prices.base <= 1000000))
+        && (!('S' in prices) || (prices.S is number && prices.S >= 0 && prices.S <= 1000000))
+        && (!('M' in prices) || (prices.M is number && prices.M >= 0 && prices.M <= 1000000))
+        && (!('L' in prices) || (prices.L is number && prices.L >= 0 && prices.L <= 1000000));
+    }
+
+    function isValidIncludedList(items) {
+      return items is list
+        && items.size() <= 20
+        && (items.size() == 0 || (items[0] is string && items[0].size() >= 1 && items[0].size() <= 120));
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'cat', 'img', 'prices', 'desc', 'status',
+          'available', 'isDeal', 'included', 'startDate', 'endDate',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'cat', 'img', 'prices', 'desc', 'status',
+          'available', 'isDeal', 'included', 'startDate', 'endDate',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidId(data.cat)
+        && data.cat.size() <= 64
+        && data.img is string && data.img.size() >= 1 && data.img.size() <= 450000
+        && isValidPriceMap(data.prices)
+        && data.desc is string && data.desc.size() <= 500
+        && data.status in ['available', 'out_of_stock', 'hidden']
+        && data.available is bool
+        && data.isDeal is bool
+        && isValidIncludedList(data.included)
+        && data.startDate is string && data.startDate.size() <= 32
+        && data.endDate is string && data.endDate.size() <= 32
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'phone1', 'phone2', 'whatsapp', 'address', 'openingHours',
+          'logoUrl', 'heroBannerUrl', 'freeDelivery', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'phone1', 'phone2', 'whatsapp', 'address', 'openingHours',
+          'logoUrl', 'heroBannerUrl', 'freeDelivery', 'createdAt', 'updatedAt'
+        ])
+        && data.phone1 is string && data.phone1.size() <= 40
+        && data.phone2 is string && data.phone2.size() <= 40
+        && data.whatsapp is string && data.whatsapp.size() <= 40
+        && data.address is string && data.address.size() <= 200
+        && data.openingHours is string && data.openingHours.size() <= 100
+        && data.logoUrl is string && data.logoUrl.size() <= 450000
+        && data.heroBannerUrl is string && data.heroBannerUrl.size() <= 450000
+        && data.freeDelivery is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'admin'
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Categories (public storefront menu metadata; admin write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sortOrder', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Products & Deals (public storefront menu; admin write)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().cat));
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().cat))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['prices', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'cat', 'img', 'prices', 'desc', 'status',
+            'available', 'isDeal', 'included', 'startDate', 'endDate',
+            'sortOrder', 'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Singleton Storefront Settings (public contact/branding info at settings/main)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidSettings(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'phone1', 'phone2', 'whatsapp', 'address', 'openingHours',
+          'logoUrl', 'heroBannerUrl', 'freeDelivery', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Authorized Admins (PII isolated: no listing; only self-get or admin-get)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminId
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // Startup connection probe
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

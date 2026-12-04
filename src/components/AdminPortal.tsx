@@ -1,5 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  EmailAuthProvider,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updatePassword,
+  reauthenticateWithCredential,
+  type User,
+} from 'firebase/auth';
+import { auth, googleProvider } from '../firebase';
+import {
   AdminTab,
   CatalogItem,
   CategoryRecord,
@@ -8,6 +23,20 @@ import {
   SiteSettings,
 } from '../types';
 import { getAdminPriceSummary } from '../store/catalog';
+import {
+  bulkUpdatePricesInFirestore,
+  checkAdminAccess,
+  createCategoryInFirestore,
+  deleteCategoryInFirestore,
+  deleteProductInFirestore,
+  fetchAllAdminStoreData,
+  quickUpdateProductPriceInFirestore,
+  renameCategoryInFirestore,
+  reorderCategoriesInFirestore,
+  saveProductInFirestore,
+  saveSettingsInFirestore,
+  seedFirestoreIfEmpty,
+} from '../store/firestoreStore';
 import { processImageToWebpDataUrl, uploadProcessedImage } from '../utils/imageUpload';
 
 interface AdminPortalProps {
@@ -41,18 +70,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onExitToStorefront,
   onToast,
 }) => {
-  const [token, setToken] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isAuthorizedAdmin, setIsAuthorizedAdmin] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
-  const [envManaged, setEnvManaged] = useState(false);
-  const [authInitialized, setAuthInitialized] = useState<boolean | null>(null);
+  const [isEmailSignupMode, setIsEmailSignupMode] = useState(false);
 
   // Auth form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [confirmSetupPassword, setConfirmSetupPassword] = useState('');
   const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
-  const [forgotHintOpen, setForgotHintOpen] = useState(false);
 
   // Admin workspace data
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -137,60 +167,62 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     [onToast]
   );
 
-  // Check if first-run admin setup is needed
+  const formatFirebaseAuthError = (err: unknown): string => {
+    const code = (err as { code?: string })?.code || '';
+    const msg = err instanceof Error ? err.message : '';
+    if (code === 'auth/popup-closed-by-user') {
+      return 'Google sign-in popup was closed before completing.';
+    }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains to enable sign-in from this site.`;
+    }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Email/Password sign-in is not enabled in Firebase Console yet. Click "Continue with Google" above to sign in immediately, or enable Email/Password under Authentication -> Sign-in method.';
+    }
+    if (
+      code === 'auth/invalid-credential' ||
+      code === 'auth/wrong-password' ||
+      code === 'auth/user-not-found'
+    ) {
+      return 'Incorrect email or password. Try "Forgot password?" or click "Continue with Google".';
+    }
+    if (code === 'auth/email-already-in-use') {
+      return 'An account with this email already exists. Switch to "Sign In" or reset your password.';
+    }
+    if (code === 'auth/weak-password') {
+      return 'Password must be at least 6 characters long.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+    return msg || 'Authentication failed. Please try again.';
+  };
+
+  // Listen to Firebase Auth state
   useEffect(() => {
-    let active = true;
-    fetch('/api/admin/status')
-      .then((res) => res.json())
-      .then((data: { initialized?: boolean; envManaged?: boolean }) => {
-        if (!active) return;
-        setAuthInitialized(Boolean(data.initialized));
-        setEnvManaged(Boolean(data.envManaged));
-      })
-      .catch(() => {
-        if (!active) return;
-        setAuthInitialized(true);
-        setAuthError('Server is unavailable. Start the app server to use the Admin Panel.');
-      });
-    return () => {
-      active = false;
-    };
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      if (!user) {
+        setIsAuthorizedAdmin(false);
+        setAdminEmail('');
+        setAuthReady(true);
+        return;
+      }
+      const allowed = await checkAdminAccess(user);
+      setIsAuthorizedAdmin(allowed);
+      setAdminEmail(user.email || '');
+      setAuthReady(true);
+    });
+    return unsub;
   }, []);
 
-  const authFetch = useCallback(
-    async (url: string, options: RequestInit = {}) => {
-      const headers = new Headers(options.headers);
-      if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-      }
-      if (options.body && !headers.has('Content-Type')) {
-        headers.set('Content-Type', 'application/json');
-      }
-      const res = await fetch(url, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        setToken(null);
-        setAuthError((data as { error?: string }).error || 'Session expired. Please log in again.');
-        throw new Error('Session expired. Please log in again.');
-      }
-      if (!res.ok) {
-        const msg = (data as { error?: string }).error || 'Action failed.';
-        throw new Error(msg);
-      }
-      return data;
-    },
-    [token]
-  );
-
   const loadAdminData = useCallback(async () => {
-    if (!token) return;
+    if (!firebaseUser || !isAuthorizedAdmin) return;
     setLoadingData(true);
     try {
-      const data = (await authFetch('/api/admin/data')) as {
-        categories: CategoryRecord[];
-        products: CatalogItem[];
-        settings: SiteSettings;
-      };
+      await seedFirestoreIfEmpty();
+      const data = await fetchAllAdminStoreData();
       setCategories(data.categories);
       setProducts(data.products);
       setSettings(data.settings);
@@ -206,17 +238,33 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     } finally {
       setLoadingData(false);
     }
-  }, [authFetch, showBanner, token]);
+  }, [firebaseUser, isAuthorizedAdmin, showBanner]);
 
   useEffect(() => {
-    if (token) {
-      loadAdminData();
+    if (firebaseUser && isAuthorizedAdmin) {
+      void loadAdminData();
     }
-  }, [token, loadAdminData]);
+  }, [firebaseUser, isAuthorizedAdmin, loadAdminData]);
+
+  const handleGoogleSignIn = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    setAuthBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setActiveTab('products');
+      setBanner(null);
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   const handleLoginOrSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setAuthNotice('');
 
     const trimmedEmail = loginEmail.trim().toLowerCase();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
@@ -224,7 +272,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return;
     }
 
-    if (authInitialized === false) {
+    if (isEmailSignupMode) {
       if (loginPassword.length < 8) {
         setAuthError('Password must be at least 8 characters long.');
         return;
@@ -240,32 +288,58 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
     setAuthBusy(true);
     try {
-      const endpoint = authInitialized === false ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmedEmail, password: loginPassword }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        token?: string;
-        email?: string;
-        envManaged?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.token) {
-        setAuthError(data.error || 'Authentication failed.');
-        return;
+      if (isEmailSignupMode) {
+        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, loginPassword);
+        await sendEmailVerification(cred.user);
+        setAuthNotice(
+          `Verification link sent to ${trimmedEmail}. Please verify your email, then click "I've Verified — Refresh" (or use Continue with Google).`
+        );
+      } else {
+        await signInWithEmailAndPassword(auth, trimmedEmail, loginPassword);
       }
-      setToken(data.token);
-      setAdminEmail(data.email || trimmedEmail);
-      setEnvManaged(Boolean(data.envManaged));
-      setAuthInitialized(true);
       setLoginPassword('');
       setConfirmSetupPassword('');
       setActiveTab('products');
       setBanner(null);
-    } catch {
-      setAuthError('Network error. Could not reach the server.');
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setAuthError('');
+    setAuthNotice('');
+    const trimmedEmail = loginEmail.trim().toLowerCase();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setAuthError('Enter your admin email address above first, then click Forgot password.');
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, trimmedEmail);
+      setAuthNotice(`Password reset email sent to ${trimmedEmail}. Check your inbox (and Spam folder).`);
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    if (!auth.currentUser) return;
+    setAuthBusy(true);
+    try {
+      await reload(auth.currentUser);
+      const allowed = await checkAdminAccess(auth.currentUser);
+      setFirebaseUser(auth.currentUser);
+      setIsAuthorizedAdmin(allowed);
+      if (!auth.currentUser.emailVerified) {
+        setAuthError('Your email is still not verified. Please click the verification link in your inbox.');
+      }
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
     } finally {
       setAuthBusy(false);
     }
@@ -273,16 +347,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const handleLogout = async () => {
     try {
-      if (token) {
-        await fetch('/api/admin/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
+      await signOut(auth);
     } catch {
-      // ignore network error on logout
+      // ignore
     }
-    setToken(null);
+    setIsAuthorizedAdmin(false);
     setAdminEmail('');
     setBanner(null);
     onToast('Logged out.');
@@ -318,10 +387,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!edited) return;
     setSavingQuickId(item.id);
     try {
-      await authFetch(`/api/admin/products/${item.id}/price`, {
-        method: 'PATCH',
-        body: JSON.stringify({ prices: edited }),
-      });
+      await quickUpdateProductPriceInFirestore(item.id, edited);
       await loadAdminData();
       await onRefreshStore();
       showBanner('success', `Updated price for ${item.name}.`);
@@ -341,20 +407,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return;
     }
     try {
-      const data = (await authFetch('/api/admin/pricing/bulk', {
-        method: 'POST',
-        body: JSON.stringify({
-          categoryId: bulkCat,
-          mode: bulkMode,
-          direction: bulkDirection,
-          amount: num,
-        }),
-      })) as { updatedCount: number };
+      const updatedCount = await bulkUpdatePricesInFirestore(
+        bulkCat,
+        products,
+        bulkDirection,
+        bulkMode,
+        num
+      );
       await loadAdminData();
       await onRefreshStore();
       showBanner(
         'success',
-        `Updated prices on ${data.updatedCount} items in ${categoryNameMap[bulkCat] || bulkCat}.`
+        `Updated prices on ${updatedCount} items in ${categoryNameMap[bulkCat] || bulkCat}.`
       );
     } catch (err) {
       showBanner('error', err instanceof Error ? err.message : 'Bulk price update failed.');
@@ -439,33 +503,35 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setSavingProduct(true);
     try {
       let imgUrl = prodImgPreview;
-      if (prodPendingDataUrl && token) {
-        imgUrl = await uploadProcessedImage(prodPendingDataUrl, token);
+      if (prodPendingDataUrl) {
+        imgUrl = await uploadProcessedImage(prodPendingDataUrl);
       }
 
-      const payload = {
+      const existingItem = editingProductId
+        ? products.find((p) => p.id === editingProductId)
+        : undefined;
+      const maxSort = products.reduce((m, p) => Math.max(m, p.sortOrder ?? 0), 0);
+
+      await saveProductInFirestore(editingProductId, {
         name: prodName.trim(),
         cat: prodCat,
         desc: prodDesc.trim(),
         img: imgUrl,
         prices,
         status: prodStatus,
-      };
+        isDeal: existingItem?.isDeal ?? prodCat === 'deals',
+        included: existingItem?.included ?? [],
+        startDate: existingItem?.startDate ?? '',
+        endDate: existingItem?.endDate ?? '',
+        sortOrder: existingItem?.sortOrder ?? maxSort + 1,
+      });
 
-      if (editingProductId) {
-        await authFetch(`/api/admin/products/${editingProductId}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        });
-        showBanner('success', `Saved changes to ${payload.name}.`);
-      } else {
-        await authFetch('/api/admin/products', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        showBanner('success', `Added ${payload.name} to the menu.`);
-      }
-
+      showBanner(
+        'success',
+        editingProductId
+          ? `Saved changes to ${prodName.trim()}.`
+          : `Added ${prodName.trim()} to the menu.`
+      );
       setProductModalOpen(false);
       await loadAdminData();
       await onRefreshStore();
@@ -480,10 +546,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!deleteTarget) return;
     const target = deleteTarget;
     try {
-      const endpoint = target.isDeal
-        ? `/api/admin/deals/${target.id}`
-        : `/api/admin/products/${target.id}`;
-      await authFetch(endpoint, { method: 'DELETE' });
+      await deleteProductInFirestore(target.id);
       setDeleteTarget(null);
       await loadAdminData();
       await onRefreshStore();
@@ -498,10 +561,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     e.preventDefault();
     if (!newCategoryName.trim()) return;
     try {
-      await authFetch('/api/admin/categories', {
-        method: 'POST',
-        body: JSON.stringify({ name: newCategoryName.trim() }),
-      });
+      await createCategoryInFirestore(newCategoryName.trim(), categories);
       setNewCategoryName('');
       await loadAdminData();
       await onRefreshStore();
@@ -514,10 +574,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleRenameCategory = async (id: string) => {
     if (!renameValue.trim()) return;
     try {
-      await authFetch(`/api/admin/categories/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ name: renameValue.trim() }),
-      });
+      await renameCategoryInFirestore(id, renameValue.trim());
       setRenamingId(null);
       await loadAdminData();
       await onRefreshStore();
@@ -535,10 +592,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     reordered.splice(nextIdx, 0, moved);
     setCategories(reordered);
     try {
-      await authFetch('/api/admin/categories/reorder', {
-        method: 'PUT',
-        body: JSON.stringify({ orderedIds: reordered.map((c) => c.id) }),
-      });
+      await reorderCategoriesInFirestore(reordered);
       await onRefreshStore();
       showBanner('success', 'Category order saved.');
     } catch (err) {
@@ -555,7 +609,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return;
     }
     try {
-      await authFetch(`/api/admin/categories/${cat.id}`, { method: 'DELETE' });
+      await deleteCategoryInFirestore(cat.id, 'delete', undefined, products);
       await loadAdminData();
       await onRefreshStore();
       showBanner('success', `Deleted category "${cat.name}".`);
@@ -567,13 +621,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleConfirmDeleteCategory = async (action: 'move' | 'delete') => {
     if (!deleteCatModal) return;
     try {
-      await authFetch(`/api/admin/categories/${deleteCatModal.category.id}`, {
-        method: 'DELETE',
-        body: JSON.stringify({
-          action,
-          targetCategoryId: action === 'move' ? deleteCatModal.moveTargetId : undefined,
-        }),
-      });
+      await deleteCategoryInFirestore(
+        deleteCatModal.category.id,
+        action,
+        action === 'move' ? deleteCatModal.moveTargetId : undefined,
+        products
+      );
       const name = deleteCatModal.category.name;
       setDeleteCatModal(null);
       await loadAdminData();
@@ -627,33 +680,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setSavingDeal(true);
     try {
       let imgUrl = dealImgPreview;
-      if (dealPendingDataUrl && token) {
-        imgUrl = await uploadProcessedImage(dealPendingDataUrl, token);
+      if (dealPendingDataUrl) {
+        imgUrl = await uploadProcessedImage(dealPendingDataUrl);
       }
 
-      const payload = {
+      const existingDeal = editingDealId ? products.find((p) => p.id === editingDealId) : undefined;
+      const maxSort = products.reduce((m, p) => Math.max(m, p.sortOrder ?? 0), 0);
+
+      await saveProductInFirestore(editingDealId, {
         name: dealName.trim(),
-        included,
-        price: Math.round(priceNum),
+        cat: 'deals',
         img: imgUrl,
-        active: dealActive,
-        startDate: dealStartDate || null,
-        endDate: dealEndDate || null,
-      };
+        prices: { base: Math.round(priceNum) },
+        desc: included.join(' + ') || dealName.trim(),
+        status: dealActive ? 'available' : 'hidden',
+        isDeal: true,
+        included,
+        startDate: dealStartDate || '',
+        endDate: dealEndDate || '',
+        sortOrder: existingDeal?.sortOrder ?? maxSort + 1,
+      });
 
-      if (editingDealId) {
-        await authFetch(`/api/admin/deals/${editingDealId}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        });
-        showBanner('success', `Updated deal "${payload.name}".`);
-      } else {
-        await authFetch('/api/admin/deals', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        showBanner('success', `Created deal "${payload.name}".`);
-      }
+      showBanner(
+        'success',
+        editingDealId ? `Updated deal "${dealName.trim()}".` : `Created deal "${dealName.trim()}".`
+      );
       setDealModalOpen(false);
       await loadAdminData();
       await onRefreshStore();
@@ -667,17 +718,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleToggleDealSwitch = async (deal: CatalogItem) => {
     const nextActive = deal.status !== 'available';
     try {
-      await authFetch(`/api/admin/deals/${deal.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          name: deal.name,
-          included: deal.included || [],
-          price: deal.prices.base ?? 550,
-          img: deal.img,
-          active: nextActive,
-          startDate: deal.startDate || null,
-          endDate: deal.endDate || null,
-        }),
+      await saveProductInFirestore(deal.id, {
+        name: deal.name,
+        cat: deal.cat || 'deals',
+        img: deal.img,
+        prices: { base: deal.prices.base ?? 550 },
+        desc: deal.desc || (deal.included || []).join(' + ') || deal.name,
+        status: nextActive ? 'available' : 'hidden',
+        isDeal: true,
+        included: deal.included || [],
+        startDate: deal.startDate || '',
+        endDate: deal.endDate || '',
+        sortOrder: deal.sortOrder ?? 0,
       });
       await loadAdminData();
       await onRefreshStore();
@@ -695,24 +747,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     try {
       let logoUrl = settingsForm.logoUrl;
       let heroBannerUrl = settingsForm.heroBannerUrl;
-      if (logoPendingDataUrl && token) {
-        logoUrl = await uploadProcessedImage(logoPendingDataUrl, token);
+      if (logoPendingDataUrl) {
+        logoUrl = await uploadProcessedImage(logoPendingDataUrl);
       }
-      if (heroPendingDataUrl && token) {
-        heroBannerUrl = await uploadProcessedImage(heroPendingDataUrl, token);
+      if (heroPendingDataUrl) {
+        heroBannerUrl = await uploadProcessedImage(heroPendingDataUrl);
       }
 
-      const data = (await authFetch('/api/admin/settings', {
-        method: 'PUT',
-        body: JSON.stringify({
-          ...settingsForm,
-          logoUrl,
-          heroBannerUrl,
-        }),
-      })) as { settings: SiteSettings };
+      const saved = await saveSettingsInFirestore({
+        ...settingsForm,
+        logoUrl,
+        heroBannerUrl,
+      });
 
-      setSettings(data.settings);
-      setSettingsForm(data.settings);
+      setSettings(saved);
+      setSettingsForm(saved);
       setLogoPendingDataUrl(null);
       setHeroPendingDataUrl(null);
       await onRefreshStore();
@@ -724,9 +773,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  // Password Change
+  // Password Change (for Email/Password accounts)
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firebaseUser || !firebaseUser.email) return;
     if (newPwd.length < 8) {
       showBanner('error', 'New password must be at least 8 characters.');
       return;
@@ -737,25 +787,112 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
     setSavingPwd(true);
     try {
-      const data = (await authFetch('/api/admin/change-password', {
-        method: 'POST',
-        body: JSON.stringify({ currentPassword: currentPwd, newPassword: newPwd }),
-      })) as { token?: string };
-      if (data.token) setToken(data.token);
+      const credential = EmailAuthProvider.credential(firebaseUser.email, currentPwd);
+      await reauthenticateWithCredential(firebaseUser, credential);
+      await updatePassword(firebaseUser, newPwd);
       setCurrentPwd('');
       setNewPwd('');
       setConfirmNewPwd('');
       showBanner('success', 'Password changed successfully.');
     } catch (err) {
-      showBanner('error', err instanceof Error ? err.message : 'Could not change password.');
+      showBanner('error', formatFirebaseAuthError(err));
     } finally {
       setSavingPwd(false);
     }
   };
 
-  // Unauthenticated Screen: Login or First-Run Setup
-  if (!token) {
-    const isSetupMode = authInitialized === false;
+  const hasPasswordProvider = Boolean(
+    firebaseUser?.providerData?.some((p) => p.providerId === 'password')
+  );
+
+  // Loading Firebase Auth Check
+  if (!authReady) {
+    return (
+      <section className="flex-1 flex items-center justify-center py-section px-page-margin bg-secondary">
+        <div className="bg-surface text-secondary rounded-xl p-gutter-xl shadow-lg font-title text-title-lg">
+          Checking admin access...
+        </div>
+      </section>
+    );
+  }
+
+  // Signed in, but email unverified or not an authorized admin
+  if (firebaseUser && !isAuthorizedAdmin) {
+    const needsVerification = !firebaseUser.emailVerified;
+    return (
+      <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
+        <div className="max-w-md w-full bg-surface text-on-surface rounded-xl p-gutter-lg lg:p-gutter-xl shadow-lg flex flex-col gap-gutter-md text-center page-enter">
+          <img
+            src={settings?.logoUrl || './assets/opt/brand_logo.webp'}
+            width={56}
+            height={56}
+            alt="Flavorist Logo"
+            className="w-14 h-14 object-contain mx-auto"
+          />
+          <h1 className="font-headline text-headline-lg text-secondary uppercase">
+            {needsVerification ? 'Verify Your Email' : 'Admin Access Required'}
+          </h1>
+          <p className="font-body text-body-md text-outline">
+            {needsVerification
+              ? `Signed in as ${firebaseUser.email}. Please verify your email inbox first, then refresh—or use "Continue with Google" for instant access.`
+              : `Signed in as ${firebaseUser.email || 'unknown user'}, which is not in the Flavorist admin list. Please sign in with your authorized Gmail (microsoftreward74025@gmail.com or basitraaja52@gmail.com).`}
+          </p>
+          {authError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-error/10 border border-error px-3 py-2 font-label text-label-sm text-error"
+            >
+              {authError}
+            </p>
+          )}
+          {needsVerification && (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleRefreshVerification}
+                className="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3 rounded-full cursor-pointer hover:bg-flame-yellow disabled:opacity-60"
+              >
+                I&apos;ve Verified — Refresh
+              </button>
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={async () => {
+                  try {
+                    await sendEmailVerification(firebaseUser);
+                    onToast('Verification email sent.');
+                  } catch (err) {
+                    setAuthError(formatFirebaseAuthError(err));
+                  }
+                }}
+                className="font-label text-label-sm text-secondary underline cursor-pointer"
+              >
+                Resend Verification Email
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="btn-proto w-full bg-fire-red text-on-fire-red font-label text-label-lg py-3 rounded-full cursor-pointer"
+          >
+            Sign Out &amp; Switch Account
+          </button>
+          <button
+            type="button"
+            onClick={onExitToStorefront}
+            className="font-label text-label-sm text-outline hover:text-secondary underline cursor-pointer"
+          >
+            ← Back to Website
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  // Unauthenticated Screen: Google Sign-In + Email/Password
+  if (!firebaseUser) {
     return (
       <section className="flex-1 flex items-center justify-center py-section px-page-margin lg:px-gutter-xl bg-secondary">
         <form
@@ -771,13 +908,32 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               className="w-14 h-14 object-contain"
             />
             <h1 className="font-headline text-headline-lg text-secondary uppercase">
-              {isSetupMode ? 'Create Admin Account' : 'Flavorist Admin Login'}
+              {isEmailSignupMode ? 'Create Admin Account' : 'Flavorist Admin Login'}
             </h1>
-            {isSetupMode && (
-              <p className="font-body text-body-md text-outline">
-                Set up your owner email and password to protect the Admin Panel.
-              </p>
-            )}
+            <p className="font-body text-body-md text-outline">
+              Sign in from any browser with your authorized Gmail or Email &amp; Password.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={authBusy}
+            onClick={handleGoogleSignIn}
+            className="btn-proto w-full bg-secondary text-on-secondary font-label text-label-lg py-3.5 px-4 rounded-full cursor-pointer hover:bg-chocolate-dark flex items-center justify-center gap-2.5 disabled:opacity-60"
+          >
+            <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#EA4335"
+                d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-2.1H12z"
+              />
+            </svg>
+            <span>Continue with Google (Gmail)</span>
+          </button>
+
+          <div className="flex items-center gap-3 text-outline">
+            <span className="h-px flex-1 bg-outline-subtle" />
+            <span className="font-label text-label-sm uppercase">or Email &amp; Password</span>
+            <span className="h-px flex-1 bg-outline-subtle" />
           </div>
 
           <label className="flex flex-col gap-1">
@@ -789,7 +945,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 setLoginEmail(e.target.value);
                 if (authError) setAuthError('');
               }}
-              placeholder="owner@flavorist.pk"
+              placeholder="microsoftreward74025@gmail.com"
               autoComplete="username"
               required
               className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-3 text-on-surface focus:outline-2 focus:outline-primary"
@@ -805,14 +961,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 setLoginPassword(e.target.value);
                 if (authError) setAuthError('');
               }}
-              placeholder={isSetupMode ? 'Minimum 8 characters' : 'Enter password'}
-              autoComplete={isSetupMode ? 'new-password' : 'current-password'}
+              placeholder={isEmailSignupMode ? 'Minimum 8 characters' : 'Enter password'}
+              autoComplete={isEmailSignupMode ? 'new-password' : 'current-password'}
               required
               className="rounded-lg border border-outline-subtle bg-surface-container/40 px-3 py-3 text-on-surface focus:outline-2 focus:outline-primary"
             />
           </label>
 
-          {isSetupMode && (
+          {isEmailSignupMode && (
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-sm text-secondary uppercase">
                 Confirm Password
@@ -841,36 +997,51 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </p>
           )}
 
+          {authNotice && (
+            <p
+              role="status"
+              className="rounded-lg bg-success/10 border border-success px-3 py-2 font-label text-label-sm text-success text-center"
+            >
+              {authNotice}
+            </p>
+          )}
+
           <button
             type="submit"
-            disabled={authBusy || authInitialized === null}
+            disabled={authBusy}
             className="btn-proto w-full bg-primary text-on-primary font-label text-label-lg py-3.5 rounded-full cursor-pointer hover:bg-flame-yellow disabled:opacity-60"
           >
             {authBusy
               ? 'Please wait...'
-              : isSetupMode
-              ? 'Create Admin Account'
-              : 'Login'}
+              : isEmailSignupMode
+              ? 'Create Account'
+              : 'Login with Email'}
           </button>
 
-          {!isSetupMode && (
-            <div className="text-center">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-center">
+            {!isEmailSignupMode ? (
               <button
                 type="button"
-                onClick={() => setForgotHintOpen((v) => !v)}
+                onClick={handleForgotPassword}
                 className="font-label text-label-sm text-outline hover:text-primary underline cursor-pointer"
               >
                 Forgot password?
               </button>
-              {forgotHintOpen && (
-                <p className="mt-2 rounded-lg bg-surface-container p-3 font-body text-label-sm text-secondary text-left">
-                  {envManaged
-                    ? 'Your admin login is managed by ADMIN_EMAIL and ADMIN_PASSWORD in server environment secrets. Update those values there to reset.'
-                    : 'To reset a forgotten admin password on the server, clear the admin_users table (or delete data/flavorist.db) and reload /admin to set a new password.'}
-                </p>
-              )}
-            </div>
-          )}
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsEmailSignupMode((v) => !v);
+                setAuthError('');
+                setAuthNotice('');
+              }}
+              className="font-label text-label-sm text-secondary hover:text-primary underline cursor-pointer"
+            >
+              {isEmailSignupMode ? 'Already have an account? Login' : 'First time with password? Create account'}
+            </button>
+          </div>
 
           <button
             type="button"
@@ -1636,20 +1807,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </div>
             )}
 
-            {/* 5. PASSWORD */}
+            {/* 5. PASSWORD & ACCOUNT */}
             {activeTab === 'security' && (
               <div className="page-enter flex flex-col gap-gutter-lg">
                 <h1 className="font-headline text-headline-lg-mobile lg:text-headline-xl text-cream-gold uppercase">
-                  Change Password
+                  Account &amp; Password
                 </h1>
 
-                <div className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md max-w-lg">
-                  {envManaged ? (
-                    <p className="font-body text-body-md text-outline">
-                      Admin credentials are configured via server environment variables
-                      (ADMIN_EMAIL / ADMIN_PASSWORD). Update them in your hosting Secrets panel.
-                    </p>
-                  ) : (
+                <div className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md max-w-lg flex flex-col gap-gutter-md">
+                  <div className="rounded-lg bg-surface-container p-3 flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-outline uppercase">
+                      Signed In Admin
+                    </span>
+                    <span className="font-title text-title-md text-secondary break-all">
+                      {adminEmail}
+                    </span>
+                  </div>
+
+                  {hasPasswordProvider ? (
                     <form onSubmit={handleChangePassword} className="flex flex-col gap-gutter-md">
                       <label className="flex flex-col gap-1">
                         <span className="font-label text-label-sm text-secondary uppercase">
@@ -1695,6 +1870,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         {savingPwd ? 'Updating...' : 'Update Password'}
                       </button>
                     </form>
+                  ) : (
+                    <p className="font-body text-body-md text-outline">
+                      You are signed in with your Google Account ({adminEmail}). No separate
+                      Flavorist password is needed—your Google login works across any browser.
+                    </p>
                   )}
                 </div>
               </div>

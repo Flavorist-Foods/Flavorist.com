@@ -1,6 +1,7 @@
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const MAX_DIMENSION = 1000;
+const MAX_DIMENSION = 720;
+const MAX_DATA_URL_LENGTH = 360000;
 
 export async function processImageToWebpDataUrl(file: File): Promise<string> {
   if (!ALLOWED_MIMES.has(file.type)) {
@@ -36,9 +37,19 @@ export async function processImageToWebpDataUrl(file: File): Promise<string> {
     }
     ctx.drawImage(img, 0, 0, width, height);
 
-    const webpDataUrl = canvas.toDataURL('image/webp', 0.82);
+    let webpDataUrl = '';
+    for (const quality of [0.8, 0.68, 0.55, 0.42]) {
+      webpDataUrl = canvas.toDataURL('image/webp', quality);
+      if (webpDataUrl.length <= MAX_DATA_URL_LENGTH) {
+        break;
+      }
+    }
+
     if (!webpDataUrl.startsWith('data:image/webp;base64,')) {
       throw new Error('Failed to convert image to WebP.');
+    }
+    if (webpDataUrl.length > MAX_DATA_URL_LENGTH) {
+      throw new Error('Image is still too large after compression. Please pick a smaller image.');
     }
     return webpDataUrl;
   } finally {
@@ -46,22 +57,12 @@ export async function processImageToWebpDataUrl(file: File): Promise<string> {
   }
 }
 
-export async function uploadProcessedImage(
-  dataUrl: string,
-  token: string
-): Promise<string> {
-  const res = await fetch('/api/admin/upload', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ dataUrl }),
-  });
-
-  const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-  if (!res.ok || !data.url) {
-    throw new Error(data.error || 'Image upload failed.');
+export async function uploadProcessedImage(dataUrl: string): Promise<string> {
+  if (!dataUrl.startsWith('data:image/webp;base64,')) {
+    throw new Error('Invalid processed WebP image.');
   }
-  return data.url;
+  if (dataUrl.length > MAX_DATA_URL_LENGTH) {
+    throw new Error('Compressed image exceeds the allowed storage size.');
+  }
+  return dataUrl;
 }
