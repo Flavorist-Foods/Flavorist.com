@@ -132,8 +132,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <FoodImage
                       src={slide.src}
                       alt={slide.alt}
-                      width={640}
-                      height={478}
+                      width={600}
+                      height={450}
                       eager={idx === 0 || deferredSlidesReady}
                       deferred={idx > 0 && !deferredSlidesReady}
                       fetchPriority={idx === 0 ? 'high' : 'low'}

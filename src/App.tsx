@@ -20,6 +20,7 @@ import {
   formatWhatsAppUrl,
   isDealActiveNow,
 } from './store/catalog';
+import { resolveCatalogAssetUrl } from './store/menuUtils';
 import {
   createOrderInFirestore,
   fetchFreshStorefrontFromServer,
@@ -44,7 +45,7 @@ import { LoginPage } from './components/LoginPage';
 import { AboutPage } from './components/AboutPage';
 import { ContactPage } from './components/ContactPage';
 import { AdminPortal } from './components/AdminPortal';
-import { OfflineIndicator } from './components/PWAPrompt';
+import { InstallAppBanner, OfflineIndicator } from './components/PWAPrompt';
 
 const CART_STORAGE_KEY = 'flavorist_cart_v1';
 
@@ -73,7 +74,7 @@ function readPersistedCart(): CartItem[] {
         extras: Array.isArray(c.extras) ? c.extras.map(String) : [],
         price: Math.max(0, Math.round(c.price)),
         qty: Math.max(1, Math.min(99, Math.round(c.qty))),
-        img: typeof c.img === 'string' ? c.img : '',
+        img: resolveCatalogAssetUrl(typeof c.img === 'string' ? c.img : '', c.id, c.name),
       }));
   } catch {
     return INITIAL_CART;
@@ -461,6 +462,7 @@ export default function App() {
             src={IMAGES.brandLogo}
             width={72}
             height={72}
+            loading="lazy"
             alt="Flavorist Logo"
             className="w-18 h-18 object-contain"
           />
@@ -610,6 +612,7 @@ export default function App() {
       )}
 
       <OfflineIndicator />
+      <InstallAppBanner />
     </div>
   );
 }

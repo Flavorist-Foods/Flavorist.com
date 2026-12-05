@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CatalogItem, SizeKey } from '../types';
-import { PIZZA_THUMBS } from '../store/catalog';
+import { PRODUCT_ADDONS, calculateUnitPriceWithAddons } from '../store/menuUtils';
 import { FoodImage } from './FoodImage';
 
 interface ProductDetailPageProps {
@@ -21,9 +21,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onAddToCart,
 }) => {
   const hasSizes = product.prices.base === undefined;
-  const isPizza = product.cat === 'pizza';
   const isDeal = Boolean(product.isDeal);
-  const hideExtras = isDeal || product.name === 'Garlic Mayo / Thousand Dip';
 
   const getDefaultSize = (): SizeKey => {
     if (product.prices.S !== undefined) return 'S';
@@ -31,18 +29,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     return 'L';
   };
 
-  const [selectedImg, setSelectedImg] = useState(product.img);
   const [size, setSize] = useState<SizeKey>(getDefaultSize);
-  const [dipChecked, setDipChecked] = useState(false);
+  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [addedFeedback, setAddedFeedback] = useState(false);
 
   useEffect(() => {
-    setSelectedImg(product.img);
     setSize(
       product.prices.S !== undefined ? 'S' : product.prices.M !== undefined ? 'M' : 'L'
     );
-    setDipChecked(false);
+    setSelectedAddons([]);
     setQty(1);
     setAddedFeedback(false);
   }, [product]);
@@ -51,18 +47,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     ? (product.prices[size] ?? product.prices.M ?? product.prices.L ?? 0)
     : (product.prices.base ?? 0);
 
-  const extraCost = !hideExtras && dipChecked ? 50 : 0;
-  const unitPrice = basePrice + extraCost;
+  const unitPrice = calculateUnitPriceWithAddons(basePrice, selectedAddons);
   const totalPrice = unitPrice * qty;
 
   const availableSizes = (['S', 'M', 'L'] as SizeKey[]).filter(
     (k) => product.prices[k] !== undefined
   );
 
+  const toggleAddon = (label: string, checked: boolean) => {
+    setSelectedAddons((prev) =>
+      checked ? (prev.includes(label) ? prev : [...prev, label]) : prev.filter((item) => item !== label)
+    );
+  };
+
   const handleAdd = () => {
     const sizeLabel = hasSizes ? SIZE_LABELS[size] : '';
-    const extras = !hideExtras && dipChecked ? ['Garlic Mayo / Thousand Dip'] : [];
-    onAddToCart(product, sizeLabel, extras, unitPrice, qty);
+    onAddToCart(product, sizeLabel, selectedAddons, unitPrice, qty);
     setAddedFeedback(true);
     window.setTimeout(() => setAddedFeedback(false), 1100);
   };
@@ -82,51 +82,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </button>
 
         <div className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-xl shadow-md grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-xl">
-          {/* Left: Gallery + Thumbnails */}
+          {/* Left: Product Photo or Neutral Placeholder */}
           <div className="lg:col-span-6 flex flex-col gap-gutter-sm">
             <div className="aspect-[4/3] rounded-xl overflow-hidden bg-surface-container img-skeleton">
               <FoodImage
-                src={selectedImg}
+                src={product.img}
                 alt={product.name}
-                width={640}
-                height={478}
-                eager
+                width={600}
+                height={450}
+                loading="lazy"
                 className="w-full h-full object-cover"
               />
             </div>
-
-            {isPizza && (
-              <div className="grid grid-cols-4 gap-gutter-sm">
-                {[
-                  { src: product.img, alt: product.name },
-                  ...PIZZA_THUMBS.filter((t) => t.src !== product.img),
-                ]
-                  .slice(0, 4)
-                  .map((thumb) => {
-                    const isActive = selectedImg === thumb.src;
-                    return (
-                      <button
-                        key={thumb.src + thumb.alt}
-                        type="button"
-                        onClick={() => setSelectedImg(thumb.src)}
-                        className={`rounded-lg overflow-hidden aspect-[4/3] img-skeleton cursor-pointer transition-all ${
-                          isActive
-                            ? 'border-2 border-primary'
-                            : 'border border-outline-subtle hover:border-primary/60'
-                        }`}
-                      >
-                        <FoodImage
-                          src={thumb.src}
-                          alt={thumb.alt}
-                          width={160}
-                          height={120}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    );
-                  })}
-              </div>
-            )}
           </div>
 
           {/* Right: Options & Add to Cart */}
@@ -183,21 +150,29 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             )}
 
-            {/* Optional Add-On */}
-            {!hideExtras && (
-              <div className="flex flex-col gap-gutter-xs border-t border-outline-subtle pt-gutter-sm">
-                <span className="font-label text-label-sm text-secondary uppercase">Add-On</span>
-                <label className="flex items-center gap-2 font-body text-body-md text-secondary cursor-pointer py-1">
-                  <input
-                    type="checkbox"
-                    checked={dipChecked}
-                    onChange={(e) => setDipChecked(e.target.checked)}
-                    className="rounded text-primary focus:ring-primary w-4 h-4 accent-primary"
-                  />
-                  <span>Garlic Mayo / Thousand Dip (+Rs. 50)</span>
-                </label>
-              </div>
-            )}
+            {/* Add-Ons Checkboxes */}
+            <div className="flex flex-col gap-gutter-xs border-t border-outline-subtle pt-gutter-sm">
+              <span className="font-label text-label-sm text-secondary uppercase">Add-Ons</span>
+              {PRODUCT_ADDONS.map((addon) => {
+                const checked = selectedAddons.includes(addon.label);
+                return (
+                  <label
+                    key={addon.id}
+                    className="flex items-center gap-2 font-body text-body-md text-secondary cursor-pointer py-1"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => toggleAddon(addon.label, e.target.checked)}
+                      className="rounded text-primary focus:ring-primary w-4 h-4 accent-primary"
+                    />
+                    <span>
+                      {addon.label} - Rs. {addon.price}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
 
             {/* Qty & Add to Cart */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-md pt-gutter-sm">

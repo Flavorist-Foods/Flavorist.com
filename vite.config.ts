@@ -36,10 +36,12 @@ export default defineConfig(() => {
               fs.copyFileSync(srcFile, distFile);
             }
           }
-          const srcIcons = path.resolve(rootDir, 'icons');
-          const distIcons = path.resolve(distDir, 'icons');
-          if (fs.existsSync(srcIcons)) {
-            fs.cpSync(srcIcons, distIcons, {recursive: true, force: true});
+          for (const folder of ['icons', 'images']) {
+            const srcFolder = path.resolve(rootDir, folder);
+            const distFolder = path.resolve(distDir, folder);
+            if (fs.existsSync(srcFolder)) {
+              fs.cpSync(srcFolder, distFolder, {recursive: true, force: true});
+            }
           }
           const distIndexHtml = path.resolve(distDir, 'index.html');
           if (fs.existsSync(distIndexHtml)) {

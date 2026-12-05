@@ -1,5 +1,6 @@
 import React from 'react';
 import { CartItem } from '../types';
+import { calculateCartLineTotal, calculateCartTotal } from '../store/menuUtils';
 import { FoodImage } from './FoodImage';
 
 interface CartPageProps {
@@ -19,7 +20,7 @@ export const CartPage: React.FC<CartPageProps> = ({
   onBrowseMenu,
   onCheckout,
 }) => {
-  const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+  const subtotal = calculateCartTotal(cart);
   const total = subtotal;
 
   return (
@@ -69,7 +70,7 @@ export const CartPage: React.FC<CartPageProps> = ({
                           {item.extras.length > 0 ? item.extras.join(', ') : 'Standard'} · Rs.{' '}
                           {item.price.toLocaleString()} × {item.qty} ={' '}
                           <strong className="text-secondary tabular-nums">
-                            Rs. {(item.price * item.qty).toLocaleString()}
+                            Rs. {calculateCartLineTotal(item).toLocaleString()}
                           </strong>
                         </p>
                       </div>

@@ -2,7 +2,6 @@ import React from 'react';
 import { SiteSettings } from '../types';
 import { IMAGES, sanitizePhoneHref } from '../store/catalog';
 import { SocialLinks } from './SocialLinks';
-import { PWAInstallButton } from './PWAPrompt';
 
 interface CustomerFooterProps {
   settings: SiteSettings;
@@ -55,7 +54,6 @@ export const CustomerFooter: React.FC<CustomerFooterProps> = ({
                   Admin Panel
                 </button>
               )}
-              <PWAInstallButton compact />
             </div>
           </div>
         </div>

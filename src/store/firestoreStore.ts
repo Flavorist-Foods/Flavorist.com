@@ -27,6 +27,14 @@ import type {
   SiteSettings,
 } from '../types';
 import { DEFAULT_SETTINGS, INITIAL_CATALOG, INITIAL_CATEGORIES } from './catalog';
+import {
+  PLACEHOLDER_IMAGE_TOKEN,
+  getMappedFoodImage,
+  isLegacyWrongSeedImage,
+  needsMenuV2Migration,
+  reconcileCatalogWithMenuUpdates,
+  resolveCatalogAssetUrl,
+} from './menuUtils';
 
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
   'microsoftreward74025@gmail.com',
@@ -38,13 +46,24 @@ export const BOOTSTRAPPED_ADMIN_UIDS = [
   'PXXNlytYEMYMJDwxjYfs0R0PqWu2',
 ];
 
-export function normalizeStoreImageUrl(url: string): string {
+export function normalizeStoreImageUrl(url: string, fallbackId?: string, fallbackName?: string): string {
   const trimmed = (url || '').trim();
-  if (!trimmed) return './assets/opt/brand_logo.webp';
-  if (trimmed.startsWith('/assets/opt/')) {
-    return `.${trimmed}`;
+  if (
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
+  ) {
+    return trimmed;
   }
-  return trimmed;
+  if (!trimmed) {
+    return fallbackId || fallbackName
+      ? getMappedFoodImage(fallbackId, fallbackName)
+      : 'assets/opt/brand_logo.webp';
+  }
+  if (trimmed === PLACEHOLDER_IMAGE_TOKEN) {
+    return getMappedFoodImage(fallbackId, fallbackName);
+  }
+  return resolveCatalogAssetUrl(trimmed, fallbackId, fallbackName);
 }
 
 function slugifyId(raw: string, prefix: string): string {
@@ -101,7 +120,7 @@ function sanitizeProductFields(input: {
   return {
     name: input.name.trim().slice(0, 120),
     cat: input.cat.trim().slice(0, 64),
-    img: normalizeStoreImageUrl(input.img).slice(0, 450000),
+    img: normalizeStoreImageUrl(input.img, undefined, input.name).slice(0, 450000),
     prices: sanitizePrices(input.prices),
     desc: input.desc.trim().slice(0, 500),
     status,
@@ -179,7 +198,7 @@ export interface StoreSnapshotPayload {
   hasSeededSettings: boolean;
 }
 
-const STORE_CACHE_KEY = 'flavorist_storefront_snapshot_v1';
+const STORE_CACHE_KEY = 'flavorist_storefront_snapshot_v3';
 
 function mapCategoryDoc(id: string, data: Record<string, unknown>): CategoryRecord {
   return {
@@ -191,11 +210,13 @@ function mapCategoryDoc(id: string, data: Record<string, unknown>): CategoryReco
 
 function mapProductDoc(id: string, data: Record<string, unknown>): CatalogItem {
   const status = (data.status || 'available') as ProductStatus;
+  const resolvedId = String(data.id || id);
+  const resolvedName = String(data.name || '');
   return {
-    id: String(data.id || id),
-    name: String(data.name || ''),
+    id: resolvedId,
+    name: resolvedName,
     cat: String(data.cat || ''),
-    img: normalizeStoreImageUrl(String(data.img || '')),
+    img: normalizeStoreImageUrl(String(data.img || ''), resolvedId, resolvedName),
     prices: (data.prices || { base: 0 }) as ProductPrices,
     desc: String(data.desc || ''),
     status,
@@ -245,7 +266,7 @@ export function readCachedStoreSnapshot(): StoreSnapshotPayload | null {
       })),
       products: parsed.products.map((p) => ({
         ...p,
-        img: normalizeStoreImageUrl(String(p.img || '')),
+        img: normalizeStoreImageUrl(String(p.img || ''), p.id, p.name),
       })),
       settings: mapSettingsDoc(parsed.settings as unknown as Record<string, unknown>),
       hasSeededSettings: Boolean(parsed.hasSeededSettings),
@@ -291,6 +312,7 @@ export async function fetchFreshStorefrontFromServer(): Promise<StoreSnapshotPay
   const hasSeededSettings = settingsSnap.exists();
   const isDatabaseEmpty = !hasSeededSettings && catSnap.empty && prodSnap.empty;
 
+  const baseUrl = import.meta.env?.BASE_URL ?? './';
   const snapshot: StoreSnapshotPayload = isDatabaseEmpty
     ? {
         categories: INITIAL_CATEGORIES,
@@ -300,7 +322,11 @@ export async function fetchFreshStorefrontFromServer(): Promise<StoreSnapshotPay
       }
     : {
         categories: catSnap.docs.map((d) => mapCategoryDoc(d.id, d.data())),
-        products: prodSnap.docs.map((d) => mapProductDoc(d.id, d.data())),
+        products: reconcileCatalogWithMenuUpdates(
+          prodSnap.docs.map((d) => mapProductDoc(d.id, d.data())),
+          INITIAL_CATALOG,
+          baseUrl
+        ),
         settings: hasSeededSettings
           ? mapSettingsDoc(settingsSnap.data())
           : DEFAULT_SETTINGS,
@@ -370,7 +396,12 @@ export function subscribeStorefront(
     query(collection(db, 'products'), orderBy('sortOrder', 'asc')),
     (snap) => {
       if (snap.metadata.fromCache && state.products === null) return;
-      const prods = snap.docs.map((d) => mapProductDoc(d.id, d.data()));
+      const baseUrl = import.meta.env?.BASE_URL ?? './';
+      const prods = reconcileCatalogWithMenuUpdates(
+        snap.docs.map((d) => mapProductDoc(d.id, d.data())),
+        INITIAL_CATALOG,
+        baseUrl
+      );
       state.products = prods;
       if (state.hasSeededSettings || prods.length > 0) {
         onUpdate({ products: prods });
@@ -510,25 +541,7 @@ export async function fetchAllAdminStoreData(): Promise<{
       };
     });
 
-    const products: CatalogItem[] = prodSnap.docs.map((d) => {
-      const data = d.data();
-      const status = (data.status || 'available') as ProductStatus;
-      return {
-        id: String(data.id || d.id),
-        name: String(data.name || ''),
-        cat: String(data.cat || ''),
-        img: normalizeStoreImageUrl(String(data.img || '')),
-        prices: (data.prices || { base: 0 }) as ProductPrices,
-        desc: String(data.desc || ''),
-        status,
-        available: status === 'available',
-        isDeal: Boolean(data.isDeal),
-        included: Array.isArray(data.included) ? data.included.map(String) : [],
-        startDate: data.startDate ? String(data.startDate) : undefined,
-        endDate: data.endDate ? String(data.endDate) : undefined,
-        sortOrder: Number(data.sortOrder ?? 0),
-      };
-    });
+    const products: CatalogItem[] = prodSnap.docs.map((d) => mapProductDoc(d.id, d.data()));
 
     const sData = settingsSnap.exists() ? settingsSnap.data() : null;
     const settings: SiteSettings = sData
@@ -550,6 +563,89 @@ export async function fetchAllAdminStoreData(): Promise<{
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, 'admin_data');
   }
+}
+
+export async function syncMenuUpdatesInFirestoreIfNeeded(
+  existingProducts: CatalogItem[]
+): Promise<boolean> {
+  if (!needsMenuV2Migration(existingProducts)) {
+    return false;
+  }
+
+  const isDipSplitNeeded =
+    !existingProducts.some((p) => p.id === 'thousand-island-dip') ||
+    existingProducts.some(
+      (p) => p.id === 'garlic-mayo-dip' && p.name.toLowerCase().includes('thousand')
+    );
+
+  const byId = new Map<string, CatalogItem>(existingProducts.map((p) => [p.id, p]));
+  const batch = writeBatch(db);
+  let hasWrites = false;
+
+  for (const seedItem of INITIAL_CATALOG) {
+    const existing = byId.get(seedItem.id);
+    if (!existing) {
+      if (seedItem.id === 'thousand-island-dip') {
+        const clean = sanitizeProductFields({
+          name: seedItem.name,
+          cat: seedItem.cat,
+          img: seedItem.img,
+          prices: seedItem.prices,
+          desc: seedItem.desc,
+          status: seedItem.status,
+          isDeal: seedItem.isDeal,
+          included: seedItem.included,
+          startDate: seedItem.startDate,
+          endDate: seedItem.endDate,
+          sortOrder: seedItem.sortOrder ?? 31,
+        });
+        batch.set(doc(db, 'products', seedItem.id), {
+          id: seedItem.id,
+          ...clean,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        hasWrites = true;
+      }
+      continue;
+    }
+
+    const needsImgFix = isLegacyWrongSeedImage(existing.id, existing.img);
+    const hasInvalidSmall =
+      seedItem.prices.S === undefined && existing.prices?.S !== undefined;
+
+    if (!isDipSplitNeeded && !needsImgFix && !hasInvalidSmall) {
+      continue;
+    }
+
+    const nextImg = needsImgFix
+      ? resolveCatalogAssetUrl(seedItem.img, existing.id, existing.name)
+      : existing.img;
+
+    const clean = sanitizeProductFields({
+      name: isDipSplitNeeded ? seedItem.name : existing.name,
+      cat: seedItem.cat,
+      img: nextImg,
+      prices: isDipSplitNeeded || hasInvalidSmall ? seedItem.prices : existing.prices,
+      desc: isDipSplitNeeded ? seedItem.desc : existing.desc,
+      status: existing.status,
+      isDeal: seedItem.isDeal ?? existing.isDeal,
+      included: seedItem.included ?? existing.included,
+      startDate: existing.startDate ?? '',
+      endDate: existing.endDate ?? '',
+      sortOrder: seedItem.sortOrder ?? existing.sortOrder ?? 0,
+    });
+
+    batch.update(doc(db, 'products', existing.id), {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    });
+    hasWrites = true;
+  }
+
+  if (!hasWrites) return false;
+  await batch.commit();
+  return true;
 }
 
 export async function saveProductInFirestore(

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { DEFAULT_FOOD_IMAGE, resolveCatalogAssetUrl } from '../store/menuUtils';
 
 interface FoodImageProps {
   src: string;
@@ -22,19 +23,24 @@ export const FoodImage: React.FC<FoodImageProps> = ({
   eager = false,
   deferred = false,
   fetchPriority,
-  loading,
-  width,
-  height,
+  loading = 'lazy',
+  width = 480,
+  height = 410,
   onLoadComplete,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [inView, setInView] = useState(eager);
   const [loaded, setLoaded] = useState(false);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
   const [errored, setErrored] = useState(false);
+
+  const normalizedSrc = resolveCatalogAssetUrl(src, undefined, alt);
+  const activeSrc = fallbackUsed ? DEFAULT_FOOD_IMAGE : normalizedSrc;
 
   useEffect(() => {
     setLoaded(false);
+    setFallbackUsed(false);
     setErrored(false);
   }, [src]);
 
@@ -44,7 +50,7 @@ export const FoodImage: React.FC<FoodImageProps> = ({
       setLoaded(true);
       onLoadComplete?.();
     }
-  }, [src, inView, deferred, onLoadComplete]);
+  }, [activeSrc, inView, deferred, onLoadComplete]);
 
   useEffect(() => {
     if (eager) {
@@ -72,9 +78,9 @@ export const FoodImage: React.FC<FoodImageProps> = ({
     return () => observer.disconnect();
   }, [eager, deferred]);
 
-  const shouldRenderImg = Boolean(src) && !errored && (eager || (!deferred && inView));
+  const shouldRenderImg = !errored && (eager || (!deferred && inView));
 
-  if (errored || !src) {
+  if (errored) {
     return (
       <div
         className={`flex flex-col items-center justify-center gap-1.5 p-3 text-center ${
@@ -104,11 +110,11 @@ export const FoodImage: React.FC<FoodImageProps> = ({
       {shouldRenderImg && (
         <img
           ref={imgRef}
-          src={src}
+          src={activeSrc}
           alt={alt}
           width={width}
           height={height}
-          loading={loading ?? (eager ? 'eager' : 'lazy')}
+          loading={loading}
           decoding="async"
           fetchPriority={fetchPriority}
           referrerPolicy="no-referrer"
@@ -117,6 +123,10 @@ export const FoodImage: React.FC<FoodImageProps> = ({
             onLoadComplete?.();
           }}
           onError={() => {
+            if (!fallbackUsed && activeSrc !== DEFAULT_FOOD_IMAGE) {
+              setFallbackUsed(true);
+              return;
+            }
             setErrored(true);
             onLoadComplete?.();
           }}

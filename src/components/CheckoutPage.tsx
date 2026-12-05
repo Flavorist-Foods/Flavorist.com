@@ -10,6 +10,11 @@ import {
   signUpCustomerWithEmail,
   signUpCustomerWithPhone,
 } from '../store/customerStore';
+import {
+  buildOrderItemsSummary,
+  calculateCartLineTotal,
+  calculateCartTotal,
+} from '../store/menuUtils';
 import type { CartItem, CustomerProfile, OrderRecord, SavedAddress } from '../types';
 
 interface CheckoutPageProps {
@@ -87,7 +92,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     }
   }, [customerUser, customerProfile]);
 
-  const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+  const subtotal = calculateCartTotal(cart);
   const total = subtotal;
 
   const handleSelectSavedAddress = async (addr: SavedAddress) => {
@@ -262,14 +267,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       return;
     }
     setFormError('');
-    const itemsSummary = cart
-      .map(
-        (c) =>
-          `${c.qty}× ${c.name}${c.size ? ` (${c.size})` : ''}${
-            c.extras.length > 0 ? ` + ${c.extras.join(', ')}` : ''
-          }`
-      )
-      .join(', ');
+    const itemsSummary = buildOrderItemsSummary(cart);
 
     const resolvedEmail =
       customerProfile?.email ||
@@ -754,7 +752,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     {item.size ? ` (${item.size})` : ''}
                     {item.extras.length > 0 ? ` · + ${item.extras.join(', ')}` : ''}
                   </span>
-                  <span className="tabular-nums shrink-0">Rs. {(item.price * item.qty).toLocaleString()}</span>
+                  <span className="tabular-nums shrink-0">
+                    Rs. {calculateCartLineTotal(item).toLocaleString()}
+                  </span>
                 </div>
               ))}
             </div>

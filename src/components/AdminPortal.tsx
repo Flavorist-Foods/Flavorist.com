@@ -45,9 +45,12 @@ import {
   saveSettingsInFirestore,
   seedFirestoreIfEmpty,
   subscribeAdminOrders,
+  syncMenuUpdatesInFirestoreIfNeeded,
   updateOrderStatusInFirestore,
 } from '../store/firestoreStore';
+import { DEFAULT_FOOD_IMAGE, getMappedFoodImage, isPlaceholderImage } from '../store/menuUtils';
 import { processImageToWebpDataUrl, uploadProcessedImage } from '../utils/imageUpload';
+import { FoodImage } from './FoodImage';
 
 interface AdminPortalProps {
   onRefreshStore: () => Promise<void>;
@@ -304,7 +307,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     try {
       await ensureSelfAdminRecordInFirestore(firebaseUser);
       await seedFirestoreIfEmpty();
-      const data = await fetchAllAdminStoreData();
+      let data = await fetchAllAdminStoreData();
+      const migrated = await syncMenuUpdatesInFirestoreIfNeeded(data.products);
+      if (migrated) {
+        data = await fetchAllAdminStoreData();
+        await onRefreshStore();
+      }
       setCategories(data.categories);
       setProducts(data.products);
       setSettings(data.settings);
@@ -320,7 +328,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     } finally {
       setLoadingData(false);
     }
-  }, [firebaseUser, isAuthorizedAdmin, showBanner]);
+  }, [firebaseUser, isAuthorizedAdmin, onRefreshStore, showBanner]);
 
   useEffect(() => {
     if (firebaseUser && isAuthorizedAdmin) {
@@ -664,7 +672,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setProdM(defaultCat === 'pizza' ? '1000' : '');
     setProdL(defaultCat === 'pizza' ? '1400' : '');
     setProdStatus('available');
-    setProdImgPreview(products[0]?.img || IMAGES.brandLogo);
+    setProdImgPreview(DEFAULT_FOOD_IMAGE);
     setProdPendingDataUrl(null);
     setProductModalOpen(true);
   };
@@ -872,7 +880,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     setDealActive(true);
     setDealStartDate('');
     setDealEndDate('');
-    setDealImgPreview(dealItems[0]?.img || products[0]?.img || IMAGES.brandLogo);
+    setDealImgPreview(dealItems[0]?.img || DEFAULT_FOOD_IMAGE);
     setDealPendingDataUrl(null);
     setDealModalOpen(true);
   };
@@ -1092,6 +1100,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             src={settings?.logoUrl || IMAGES.brandLogo}
             width={56}
             height={56}
+            loading="lazy"
             alt="Flavorist Logo"
             className="w-14 h-14 object-contain mx-auto"
           />
@@ -1170,6 +1179,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               src={settings?.logoUrl || IMAGES.brandLogo}
               width={56}
               height={56}
+              loading="lazy"
               alt="Flavorist Logo"
               className="w-14 h-14 object-contain"
             />
@@ -1302,6 +1312,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 src={settings?.logoUrl || IMAGES.brandLogo}
                 width={44}
                 height={44}
+                loading="lazy"
                 alt="Flavorist Logo"
                 className="w-11 h-11 object-contain shrink-0"
               />
@@ -1967,11 +1978,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
-                              <img
-                                src={item.img}
-                                alt={item.name}
-                                className="w-16 h-16 rounded-lg object-cover bg-surface-container shrink-0"
-                              />
+                              <div className="w-16 h-16 rounded-lg overflow-hidden bg-surface-container shrink-0">
+                                <FoodImage
+                                  src={item.img}
+                                  alt={item.name}
+                                  width={64}
+                                  height={64}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
                               <div className="min-w-0">
                                 <p className="font-title text-title-md text-secondary truncate">
                                   {item.name}
@@ -2252,11 +2268,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         className="bg-surface text-on-surface rounded-xl p-gutter-md lg:p-gutter-lg shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex items-center gap-3">
-                          <img
-                            src={deal.img}
-                            alt={deal.name}
-                            className="w-20 h-16 rounded-lg object-cover bg-surface-container shrink-0"
-                          />
+                          <div className="w-20 h-16 rounded-lg overflow-hidden bg-surface-container shrink-0">
+                            <FoodImage
+                              src={deal.img}
+                              alt={deal.name}
+                              width={80}
+                              height={64}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                           <div>
                             <p className="font-title text-title-lg text-secondary">{deal.name}</p>
                             <p className="font-body text-body-md text-outline">
@@ -2398,6 +2419,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       </span>
                       <img
                         src={settingsForm.logoUrl}
+                        width={80}
+                        height={80}
+                        loading="lazy"
                         alt="Logo preview"
                         className="w-20 h-20 rounded-xl object-contain bg-chocolate-dark p-2"
                       />
@@ -2422,6 +2446,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       </span>
                       <img
                         src={settingsForm.heroBannerUrl}
+                        width={160}
+                        height={96}
+                        loading="lazy"
                         alt="Hero banner preview"
                         className="w-40 h-24 rounded-xl object-cover bg-surface-container"
                       />
@@ -2726,13 +2753,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <span className="font-label text-label-sm text-secondary uppercase">
                 Main Image (JPG, PNG, WebP · Max 5 MB)
               </span>
-              {prodImgPreview && (
-                <img
-                  src={prodImgPreview}
-                  alt="Preview"
-                  className="w-36 h-28 rounded-lg object-cover bg-surface-container"
-                />
-              )}
+              <img
+                src={
+                  prodImgPreview && !isPlaceholderImage(prodImgPreview)
+                    ? prodImgPreview
+                    : getMappedFoodImage(editingProductId || undefined, prodName || prodCat)
+                }
+                width={144}
+                height={112}
+                loading="lazy"
+                alt={prodName || 'Product preview'}
+                className="w-36 h-28 rounded-lg object-cover bg-surface-container"
+              />
               <input
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
@@ -2862,13 +2894,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <span className="font-label text-label-sm text-secondary uppercase">
                 Deal Image (JPG, PNG, WebP · Max 5 MB)
               </span>
-              {dealImgPreview && (
-                <img
-                  src={dealImgPreview}
-                  alt="Deal preview"
-                  className="w-36 h-28 rounded-lg object-cover bg-surface-container"
-                />
-              )}
+              <img
+                src={
+                  dealImgPreview && !isPlaceholderImage(dealImgPreview)
+                    ? dealImgPreview
+                    : DEFAULT_FOOD_IMAGE
+                }
+                width={144}
+                height={112}
+                loading="lazy"
+                alt={dealName || 'Deal preview'}
+                className="w-36 h-28 rounded-lg object-cover bg-surface-container"
+              />
               <input
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"

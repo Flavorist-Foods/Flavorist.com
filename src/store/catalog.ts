@@ -1,27 +1,26 @@
 import { CatalogItem, CartItem, CategoryRecord, CustomerRecord, OrderRecord } from '../types';
+import { resolveCatalogAssetUrl } from './menuUtils';
 import { SEED_CATALOG, SEED_CATEGORIES, SEED_IMAGES, SEED_SETTINGS } from './seed';
 
-const BASE_URL = import.meta.env?.BASE_URL ?? './';
-const optAsset = (file: string) => `${BASE_URL}assets/opt/${file}`;
+const optAsset = (file: string) => `assets/opt/${file}`;
 
 export const IMAGES = {
   brandLogo: optAsset('brand_logo.webp'),
   heroFeast: SEED_IMAGES.heroFeast,
-  dealZingerCombo: SEED_IMAGES.dealZingerCombo,
   zingerBurger: SEED_IMAGES.zingerBurger,
-  zingerCheeseBurger: SEED_IMAGES.zingerCheeseBurger,
-  chickenCheeseShawarma: SEED_IMAGES.chickenCheeseShawarma,
+  beefBurger: SEED_IMAGES.beefBurger,
+  chickenShawarma: SEED_IMAGES.chickenShawarma,
+  chickenWrap: SEED_IMAGES.chickenWrap,
   loadedFries: SEED_IMAGES.loadedFries,
-  malaiBotiPizza: SEED_IMAGES.malaiBotiPizza,
+  chickenNuggets: SEED_IMAGES.chickenNuggets,
+  friedWings: SEED_IMAGES.friedWings,
   chickenTikkaPizza: SEED_IMAGES.chickenTikkaPizza,
-  stuffedCrustPizza: SEED_IMAGES.stuffedCrustPizza,
+  cheeseStuffedCrustPizza: SEED_IMAGES.cheeseStuffedCrustPizza,
   shopFront: optAsset('shop_front.webp'),
   deliveryRider: optAsset('delivery_rider.webp'),
   dishesCollage: optAsset('dishes_collage.webp'),
   menuFlyer: optAsset('menu_flyer.webp'),
   pizzaFlyer: optAsset('pizza_flyer.webp'),
-  parathaRoll: optAsset('item_paratha_roll.webp'),
-  friedWings: optAsset('item_fried_wings.webp'),
 };
 
 export const DEFAULT_SETTINGS = {
@@ -40,15 +39,8 @@ export const HERO_SLIDES = [
     itemName: 'Zinger Deal No:1',
     keepOwnImage: true,
   },
-  { src: IMAGES.malaiBotiPizza, alt: 'Malai Boti Pizza', itemName: 'Malai Boti' },
-  { src: IMAGES.dealZingerCombo, alt: 'Zinger Deal No:1', itemName: 'Zinger Deal No:1' },
-];
-
-export const PIZZA_THUMBS = [
-  { src: IMAGES.malaiBotiPizza, alt: 'Malai Boti Pizza' },
-  { src: IMAGES.chickenTikkaPizza, alt: 'Chicken Tikka Pizza' },
-  { src: IMAGES.stuffedCrustPizza, alt: 'Stuffed Crust Pizza' },
-  { src: IMAGES.heroFeast, alt: 'Flavorist Pizza Feast' },
+  { src: IMAGES.chickenTikkaPizza, alt: 'Malai Boti Pizza', itemName: 'Malai Boti' },
+  { src: IMAGES.zingerBurger, alt: 'Zinger Deal No:1', itemName: 'Zinger Deal No:1' },
 ];
 
 export const POPULAR_ITEM_NAMES = [
@@ -61,9 +53,7 @@ export const POPULAR_ITEM_NAMES = [
 
 export const INITIAL_CATALOG: CatalogItem[] = SEED_CATALOG.map((item) => ({
   ...item,
-  img: item.img.startsWith('./assets/opt/')
-    ? optAsset(item.img.replace('./assets/opt/', ''))
-    : item.img,
+  img: resolveCatalogAssetUrl(item.img, item.id, item.name),
 }));
 
 export const INITIAL_CART: CartItem[] = [];

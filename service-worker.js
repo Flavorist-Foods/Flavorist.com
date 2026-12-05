@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flavorist-pwa-v1';
+const CACHE_NAME = 'flavorist-pwa-v2';
 
 const PRECACHE_URLS = [
   './',
@@ -8,6 +8,15 @@ const PRECACHE_URLS = [
   'icons/icon-512.png',
   'icons/maskable-192.png',
   'icons/maskable-512.png',
+  'images/zinger-burger.webp',
+  'images/beef-burger.webp',
+  'images/chicken-shawarma.webp',
+  'images/chicken-wrap.webp',
+  'images/loaded-fries.webp',
+  'images/chicken-nuggets.webp',
+  'images/fried-wings.webp',
+  'images/chicken-tikka-pizza.webp',
+  'images/cheese-stuffed-crust-pizza.webp',
 ];
 
 self.addEventListener('install', (event) => {

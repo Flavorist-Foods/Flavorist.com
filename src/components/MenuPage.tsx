@@ -201,6 +201,9 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 <FoodImage
                   src={IMAGES.menuFlyer}
                   alt="Flavorist Burgers, Shawarma & Fried Items Menu Flyer"
+                  width={560}
+                  height={804}
+                  loading="lazy"
                   className="w-full h-auto object-contain"
                 />
               </div>
@@ -208,6 +211,9 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 <FoodImage
                   src={IMAGES.pizzaFlyer}
                   alt="Flavorist Pizza Flavors Menu Flyer"
+                  width={600}
+                  height={804}
+                  loading="lazy"
                   className="w-full h-auto object-contain"
                 />
               </div>

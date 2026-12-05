@@ -50,8 +50,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ settings, onExploreMenu, o
             <FoodImage
               src={IMAGES.shopFront}
               alt={`Flavorist ${settings.address}`}
-              width={640}
-              height={480}
+              width={600}
+              height={450}
+              loading="lazy"
               darkSkeleton
               className="w-full h-72 sm:h-[420px] object-cover"
             />
@@ -117,6 +118,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ settings, onExploreMenu, o
                   <FoodImage
                     src={item.src}
                     alt={item.title}
+                    width={480}
+                    height={360}
+                    loading="lazy"
                     className="card-zoom w-full h-full object-cover"
                   />
                 </div>
@@ -161,6 +165,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ settings, onExploreMenu, o
               <FoodImage
                 src={lightbox.src}
                 alt={lightbox.title}
+                width={600}
+                height={800}
+                loading="lazy"
                 className="w-full h-auto max-h-[72vh] object-contain"
               />
             </div>

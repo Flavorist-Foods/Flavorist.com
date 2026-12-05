@@ -1,7 +1,6 @@
 import React from 'react';
 import { CustomerPage, FilterCategory, SiteSettings } from '../types';
 import { IMAGES } from '../store/catalog';
-import { PWAInstallButton } from './PWAPrompt';
 
 interface CustomerHeaderProps {
   activeNav: string;
@@ -52,6 +51,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             src={settings.logoUrl || IMAGES.brandLogo}
             width={48}
             height={48}
+            loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             alt="Flavorist Fast Food Logo"
@@ -242,9 +242,6 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
           >
             {accountLabel}
           </button>
-          <div className="pt-1 pb-2">
-            <PWAInstallButton compact />
-          </div>
         </nav>
       )}
     </header>
