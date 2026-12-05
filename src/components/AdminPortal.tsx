@@ -50,6 +50,11 @@ import {
 } from '../store/firestoreStore';
 import { DEFAULT_FOOD_IMAGE, getMappedFoodImage, isPlaceholderImage } from '../store/menuUtils';
 import { processImageToWebpDataUrl, uploadProcessedImage } from '../utils/imageUpload';
+import {
+  playOrderChime,
+  showOrderSystemNotification,
+  unlockOrderAudio,
+} from '../utils/orderNotificationAudio';
 import { FoodImage } from './FoodImage';
 
 interface AdminPortalProps {
@@ -84,37 +89,28 @@ const ORDER_STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
   Cancelled: 'bg-surface-container text-outline',
 };
 
-function playOrderChime(): void {
+const SEEN_ORDERS_STORAGE_KEY = 'flavorist_admin_seen_order_ids_v1';
+
+function readPersistedSeenOrderIds(): Set<string> | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SEEN_ORDERS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return new Set(parsed.map((id) => String(id)));
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedSeenOrderIds(ids: Iterable<string>): void {
   if (typeof window === 'undefined') return;
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const playNote = (freq: number, startOffset: number, duration: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + startOffset);
-      gain.gain.setValueAtTime(0.001, now + startOffset);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + startOffset);
-      osc.stop(now + startOffset + duration);
-    };
-
-    playNote(880, 0, 0.18);
-    playNote(1174.66, 0.16, 0.28);
-    window.setTimeout(() => {
-      void ctx.close();
-    }, 800);
+    const list = Array.from(ids).slice(-250);
+    window.localStorage.setItem(SEEN_ORDERS_STORAGE_KEY, JSON.stringify(list));
   } catch {
-    // Ignore audio context autoplay blocks
+    // Ignore storage failures in restricted WebViews
   }
 }
 
@@ -176,6 +172,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
+
+  // Unlock audio playback cleanly on the admin's first interaction & resume
+  useEffect(() => {
+    if (!firebaseUser || !isAuthorizedAdmin) return;
+    const handleUnlock = () => {
+      unlockOrderAudio();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        unlockOrderAudio();
+      }
+    };
+    window.addEventListener('pointerdown', handleUnlock, { passive: true });
+    window.addEventListener('touchstart', handleUnlock, { passive: true });
+    window.addEventListener('click', handleUnlock, { passive: true });
+    window.addEventListener('keydown', handleUnlock, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('touchstart', handleUnlock);
+      window.removeEventListener('click', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [firebaseUser, isAuthorizedAdmin]);
 
   // Products filter & quick-edit state
   const [searchQuery, setSearchQuery] = useState('');
@@ -347,14 +368,33 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return;
     }
 
+    const notifyForOrder = (order: OrderRecord) => {
+      onToast(`New Order #FLV-${order.id} from ${order.customerName}!`);
+      if (soundEnabledRef.current) {
+        void playOrderChime();
+      }
+      void showOrderSystemNotification(order, !soundEnabledRef.current);
+    };
+
     const unsubscribe = subscribeAdminOrders(
       (incomingOrders) => {
         if (!ordersInitializedRef.current) {
+          const persistedIds = readPersistedSeenOrderIds();
           seenOrderIdsRef.current = new Set(incomingOrders.map((o) => o.id));
           ordersInitializedRef.current = true;
           setOrders(incomingOrders);
+          writePersistedSeenOrderIds(seenOrderIdsRef.current);
+
+          const unseenNewOrders = persistedIds
+            ? incomingOrders.filter((o) => !persistedIds.has(o.id) && o.status === 'New')
+            : [];
           const firstNew = incomingOrders.find((o) => o.status === 'New');
-          if (firstNew) {
+          if (unseenNewOrders.length > 0) {
+            const newest = unseenNewOrders[0];
+            setLiveOrderAlert(newest);
+            setAlertDismissed(false);
+            notifyForOrder(newest);
+          } else if (firstNew) {
             setLiveOrderAlert(firstNew);
             setAlertDismissed(false);
           }
@@ -366,28 +406,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         );
         incomingOrders.forEach((o) => seenOrderIdsRef.current.add(o.id));
         setOrders(incomingOrders);
+        writePersistedSeenOrderIds(seenOrderIdsRef.current);
 
         if (freshNewOrders.length > 0) {
           const newest = freshNewOrders[0];
           setLiveOrderAlert(newest);
           setAlertDismissed(false);
-          onToast(`New Order #FLV-${newest.id} from ${newest.customerName}!`);
-          if (soundEnabledRef.current) {
-            playOrderChime();
-          }
-          if (
-            typeof window !== 'undefined' &&
-            'Notification' in window &&
-            window.Notification.permission === 'granted'
-          ) {
-            try {
-              new window.Notification(`New Flavorist Order #FLV-${newest.id}`, {
-                body: `${newest.customerName} · Rs. ${newest.total.toLocaleString()} (${newest.itemsSummary})`,
-              });
-            } catch {
-              // ignore notification failure
-            }
-          }
+          notifyForOrder(newest);
         }
       },
       (err) => {
@@ -497,6 +522,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const handleLogout = async () => {
     try {
       await signOut(auth);
+    } catch {
+      // ignore
+    }
+    try {
+      window.localStorage.removeItem(SEEN_ORDERS_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -1500,9 +1530,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        unlockOrderAudio();
                         const next = !soundEnabled;
                         setSoundEnabled(next);
-                        if (next) playOrderChime();
+                        if (next) void playOrderChime();
                       }}
                       className={`px-4 py-2 rounded-full font-label text-label-sm cursor-pointer transition-colors ${
                         soundEnabled

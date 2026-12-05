@@ -88,3 +88,46 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(request))
   );
 });
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+  const title = payload.title || 'New Flavorist Order';
+  const options = {
+    body: payload.body || 'A new customer order just arrived.',
+    icon: payload.icon || 'icons/icon-192.png',
+    badge: payload.badge || 'icons/icon-192.png',
+    tag: payload.tag || `flavorist-order-${Date.now()}`,
+    renotify: true,
+    silent: false,
+    requireInteraction: true,
+    vibrate: [300, 150, 300, 150, 300],
+    data: { url: (payload.data && payload.data.url) || '#/admin' },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '#/admin';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
+});
+
